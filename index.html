@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>KaigoNihongo v4 — World-Class PWA G to G Jepang Careworker & AI Sensei</title>
+  <meta name="description" content="PWA gratis & universal untuk belajar Bahasa Jepang N5–N3, Nihongo Kaigo, Moushiokuri, AI Smart Translator, dan Live Voice Roleplay jalur G to G Jepang (Kaigofukushishi)." />
+
+  <!-- Universal PWA Meta (Android, iPhone/iPad Safari, Windows, macOS, Chromebook) -->
+  <meta name="theme-color" content="#0f172a" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KaigoNihongo" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+
+  <!-- Google Fonts: Inter + Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            kaigo: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              900: '#134e4a'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-teal-500/30">
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Android / Desktop Install App Banner (beforeinstallprompt) -->
+  <div id="install-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] glass border border-teal-500/50 rounded-2xl p-3 shadow-2xl flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <img src="icon.svg" alt="KaigoNihongo" class="w-9 h-9 rounded-xl shrink-0" />
+      <div class="min-w-0">
+        <div class="text-xs font-extrabold truncate">Install KaigoNihongo di Perangkat</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Akses instan & 100% bisa offline</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-install-now" type="button" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow">Install</button>
+      <button id="btn-install-dismiss" type="button" class="px-2 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-600">✕</button>
+    </div>
+  </div>
+
+  <div class="flex min-h-screen">
+    <!-- ==========================================
+         TABLET & DESKTOP SIDEBAR (lg+)
+         ========================================== -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img src="icon.svg" alt="Logo" class="w-10 h-10 rounded-xl shadow-md" />
+          <div>
+            <h1 class="font-extrabold text-base tracking-tight leading-none">KaigoNihongo <span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-400">v4</span></h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">G to G Careworker & AI</p>
+          </div>
+        </div>
+        <button id="btn-open-settings-desktop" type="button" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-500/20 text-sm transition" title="Pengaturan BYOK Gemini API & Suara">
+          ⚙️
+        </button>
+      </div>
+
+      <!-- Profile, Level & AI Status -->
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 space-y-2 bg-slate-50/70 dark:bg-slate-900/50">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-open-profile-desktop" type="button" class="flex-1 flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-left transition min-w-0">
+            <span class="active-profile-avatar text-lg leading-none">🧑‍⚕️</span>
+            <div class="min-w-0 flex-1">
+              <div class="active-profile-name text-xs font-extrabold truncate">Kandidat Utama</div>
+              <div class="text-[10px] text-teal-600 dark:text-teal-400 font-semibold">👥 Profil & Peringkat</div>
+            </div>
+          </button>
+          <button id="btn-theme-desktop" type="button" class="p-2 rounded-xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm transition shrink-0" title="Toggle Dark/Light Mode">
+            <span class="theme-icon">☀️</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] font-bold">
+          <span class="text-amber-600 dark:text-amber-400">🔥 <span class="streak-val">0</span> hr</span>
+          <span class="text-teal-700 dark:text-teal-300 truncate max-w-[145px]"><span class="level-title">Pemula Kana</span></span>
+          <span class="text-slate-500"><span class="xp-val">0</span> XP</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div class="xp-bar h-full bg-gradient-to-r from-teal-500 to-amber-400 transition-all duration-300" style="width: 6%"></div>
+        </div>
+      </div>
+
+      <!-- 7 Navigation Tabs -->
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Menu Utama">
+        <button type="button" data-tab="dashboard" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+          <span class="text-lg">📊</span>
+          <div class="min-w-0">
+            <div class="leading-tight truncate">Dashboard & Roadmap</div>
+            <div class="text-[10px] opacity-70 font-normal">Coach AI, Heatmap & Timer</div>
+          </div>
+        </button>
+
+        <button type="button" data-tab="translator" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+          <span class="text-lg">🌐</span>
+          <div class="min-w-0 flex-1 flex items-center justify-between">
+            <div>
+              <div class="leading-tight">AI Translator</div>
+              <div class="text-[10px] opacity-70 font-normal">ID ↔ JP + 3 Tingkat Keigo</div>
+            </div>
+            <span class="px-1.5 py-0.5 text-[9px] font-extrabold rounded bg-teal-500/20 text-teal-600 dark:text-teal-300">BARU</span>
+          </div>
+        </button>
+
+        <button type="button" data-tab="voice" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+          <span class="text-lg">🎙️</span>
+          <div class="min-w-0">
+            <div class="leading-tight truncate">AI Voice Roleplay</div>
+            <div class="text-[10px] opacity-70 font-normal">4 Persona Bicara Natural</div>
+          </div>
+        </button>
+
+        <button type="button" data-tab="kana" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+          <span class="text-lg font-jp font-bold">字</span>
+          <div class="min-w-0">
+            <div class="leading-tight truncate">Kana & Kanji Dojo</div>
+            <div class="text-[10px] opacity-70 font-normal">104 Kana, 50 Kanji & Tulis</div>
+          </div>
+        </button>
+
+        <button type="button" data-tab="srs" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+          <span class="text-lg">🗂️</span>
+          <div class="flex-1 flex items-center justify-between min-w-0">
+            <div>
+              <div class="leading-tight">Pro SRS Flashcard</div>
+              <div class="text-[10px] opacity-70 font-normal">390+ Kartu & AI Generate</div>
+            </div>
+            <span class="srs-due-badge px-2 py-0.5 text-[10px] font-bold rounded-full bg-teal-600 text-white">0</span>
+          </div>
+        </button>
+
+        <button type="button" data-tab="bunpou" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+          <span class="text-lg">🩺</span>
+          <div class="min-w-0">
+            <div class="leading-tight truncate">Bunpou, Kamus & Operan</div>
+            <div class="text-[10px] opacity-70 font-normal">42 Pola, 16 Dialog & Cerita</div>
+          </div>
+        </button>
+
+        <button type="button" data-tab="quiz" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+          <span class="text-lg">📝</span>
+          <div class="min-w-0">
+            <div class="leading-tight truncate">Kuis, Ujian & Jurnal AI</div>
+            <div class="text-[10px] opacity-70 font-normal">65 Soal JLPT/Kokka & Koreksi</div>
+          </div>
+        </button>
+      </nav>
+
+      <!-- AI Key Status Footer -->
+      <div class="p-3.5 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-[11px]">
+        <button id="btn-sidebar-onboarding" type="button" class="w-full py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold text-xs transition">
+          ❓ Panduan & Tur Aplikasi
+        </button>
+        <div class="flex items-center justify-between px-1 text-slate-500 dark:text-slate-400">
+          <span>Mode AI</span>
+          <span class="ai-status-pill font-bold text-amber-600 dark:text-amber-400">Offline Smart</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==========================================
+         MAIN CONTENT SHELL
+         ========================================== -->
+    <div class="flex-1 lg:pl-72 flex flex-col min-w-0">
+
+      <!-- MOBILE & TABLET HEADER -->
+      <header class="lg:hidden sticky top-0 z-20 pt-safe glass border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <img src="icon.svg" alt="Logo" class="w-8 h-8 rounded-lg shrink-0" />
+            <div class="min-w-0">
+              <h1 class="font-extrabold text-sm leading-none truncate">KaigoNihongo <span class="text-[10px] text-teal-600 dark:text-teal-400">v4</span></h1>
+              <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5"><span class="level-title">Pemula Kana</span> • <span class="xp-val">0</span>XP</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-mobile-quick-tr" type="button" class="px-2 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-extrabold" title="AI Translator">🌐</button>
+            <button id="btn-mobile-quick-voice" type="button" class="px-2 py-1.5 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-extrabold" title="AI Voice Roleplay">🎙️</button>
+            <button id="btn-open-profile-mobile" type="button" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold" title="Profil & Peringkat">
+              <span class="active-profile-avatar">🧑‍⚕️</span>
+            </button>
+            <button id="btn-open-settings-mobile" type="button" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs" title="Pengaturan API & Suara">⚙️</button>
+            <button id="btn-theme-mobile" type="button" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs" title="Dark/Light Mode">
+              <span class="theme-icon">☀️</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 main-bottom-pad">
+
+        <!-- =====================================================
+             TAB 1: DASHBOARD, AI COACH, HEATMAP & 5-PHASE ROADMAP
+             ===================================================== -->
+        <section id="view-dashboard" class="tab-view space-y-6">
+          <!-- Hero Banner -->
+          <div class="bg-gradient-to-br from-teal-700 via-teal-800 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-teal-100 text-[11px] font-bold">🇯🇵 G to G Jepang • IJEPA Careworker</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 text-[11px] font-bold">
+                    <span class="level-badge">🌱</span> <span class="level-title">Pemula Kana</span>
+                  </span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-extrabold leading-snug">
+                  おはよう、<span class="active-profile-name">Kandidat Utama</span>！
+                </h2>
+                <p id="dash-study-plan-summary" class="text-teal-100/90 text-xs sm:text-sm mt-1">
+                  Target: 20m SRS Kosakata • 40m Bunpou & Kanji • 20m AI Voice/Listening • 10m Jurnal Output
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-hero-onboarding" type="button" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow transition">🎯 Rencana AI</button>
+                <button id="btn-export-png" type="button" class="px-3 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs shadow transition" title="Unduh gambar Kartu Raport Belajar PNG">🏅 Raport PNG</button>
+                <button id="btn-export-ics" type="button" class="px-3 py-2 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-xs shadow transition" title="Tambahkan pengingat belajar harian ke Kalender HP/Laptop">📅 Jadwal .ics</button>
+                <button id="btn-export-json" type="button" class="px-3 py-2 rounded-xl bg-white text-slate-900 hover:bg-teal-50 font-bold text-xs shadow transition">⬇️ Backup JSON</button>
+                <label class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/25 cursor-pointer transition">
+                  ⬆️ Restore
+                  <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+              <div class="bg-white/10 rounded-xl p-3.5 border border-white/10">
+                <div class="text-[11px] text-teal-100">Daily Streak</div>
+                <div class="text-2xl font-extrabold mt-0.5"><span class="streak-val">0</span> <span class="text-xs font-medium">hari</span></div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3.5 border border-white/10">
+                <div class="text-[11px] text-teal-100">SRS Jatuh Tempo</div>
+                <div class="text-2xl font-extrabold mt-0.5"><span id="dash-due">0</span> <span class="text-xs font-medium">kartu</span></div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3.5 border border-white/10">
+                <div class="text-[11px] text-teal-100">Kartu Dikuasai</div>
+                <div class="text-2xl font-extrabold mt-0.5"><span id="dash-learned">0</span> <span class="text-xs font-medium">/ <span id="dash-total-cards">390</span></span></div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3.5 border border-white/10">
+                <div class="text-[11px] text-teal-100">Sesi 90m Hari Ini</div>
+                <div class="text-2xl font-extrabold mt-0.5"><span id="dash-chk-pct">0%</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Smart Coach + Personalized 3-Question Quiz -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                  🧠 Saran AI Hari Ini (Smart Study Coach)
+                </span>
+                <span class="ai-status-pill text-[11px] font-bold text-slate-500">Offline Smart</span>
+              </div>
+              <p id="coach-advice-text" class="text-sm font-medium leading-relaxed text-slate-700 dark:text-slate-200"></p>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-coach-personal-quiz" type="button" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow">
+                  ⚡ Kerjakan 3 Soal Personalisasi
+                </button>
+                <button id="btn-coach-open-translator" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold">
+                  🌐 Buka AI Translator
+                </button>
+                <button id="btn-coach-open-voice" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold">
+                  🎙️ Latihan Bicara
+                </button>
+              </div>
+            </div>
+
+            <!-- GitHub-Style 12-Week (84-Day) Contribution Heatmap -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base">🟩 Kalender Heatmap (84 Hari)</h3>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Semakin pekat = semakin banyak XP harian</p>
+                </div>
+                <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400"><span id="dash-today-xp">0</span> XP</span>
+              </div>
+              <div id="heatmap-container" class="heatmap-grid"></div>
+              <div class="flex items-center justify-end gap-1.5 text-[10px] text-slate-400">
+                <span>Kurang</span>
+                <span class="w-3 h-3 rounded bg-slate-200 dark:bg-slate-800"></span>
+                <span class="w-3 h-3 rounded bg-teal-200 dark:bg-teal-900"></span>
+                <span class="w-3 h-3 rounded bg-teal-400 dark:bg-teal-600"></span>
+                <span class="w-3 h-3 rounded bg-teal-600 dark:bg-teal-400"></span>
+                <span>Aktif</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily 90-Minute Checklist & Pomodoro Timer -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-bold text-base">✅ Checklist Sesi 90 Menit Harian</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Ramah jadwal shift klinik pagi/sore/malam</p>
+                </div>
+                <button id="btn-reset-chk" type="button" class="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline">Reset</button>
+              </div>
+              <div id="dash-checklist-box" class="space-y-2.5"></div>
+            </div>
+
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between">
+                  <h3 class="font-bold text-base">⏱️ Pomodoro Fokus</h3>
+                  <span id="timer-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300">20 Menit</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 mt-3">
+                  <button type="button" data-pmin="10" class="timer-preset py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">10m Output</button>
+                  <button type="button" data-pmin="20" class="timer-preset py-1.5 rounded-xl border-2 border-teal-500 bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-bold">20m SRS</button>
+                  <button type="button" data-pmin="40" class="timer-preset py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">40m Bunpou</button>
+                </div>
+              </div>
+
+              <div class="text-center my-2">
+                <div id="timer-display" class="text-5xl font-black font-mono tracking-tight">20:00</div>
+                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 mt-3 overflow-hidden">
+                  <div id="timer-bar" class="h-full bg-teal-500 transition-all duration-500" style="width: 100%"></div>
+                </div>
+              </div>
+
+              <div class="flex gap-2">
+                <button id="btn-timer-start" type="button" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm shadow">▶ Mulai</button>
+                <button id="btn-timer-reset" type="button" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold text-sm">↺</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Roadmap 5 Fase & Badges Showcase -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-bold text-base">🗺️ Smart Roadmap 5 Fase (Nol → Kokka Shiken)</h3>
+                <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">Total: <span id="roadmap-avg">0%</span></span>
+              </div>
+              <div id="roadmap-list" class="space-y-3"></div>
+            </div>
+
+            <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+              <h3 class="font-bold text-base">🏅 Lencana Pencapaian (<span id="badges-count">0/10</span>)</h3>
+              <div id="badges-grid" class="grid grid-cols-2 gap-2"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =====================================================
+             TAB 2: AI SMART TRANSLATOR & KONTEKS KAIGO
+             ===================================================== -->
+        <section id="view-translator" class="tab-view hidden space-y-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h2 class="text-xl font-extrabold">🌐 AI Smart Translator & Konteks Kaigo</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                  Terjemahan Indonesia ↔ Jepang lengkap dengan 3 tingkat kesopanan, contoh panti lansia, bedah partikel & simpan ke SRS.
+                </p>
+              </div>
+              <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 shrink-0">
+                <button type="button" data-dir="auto" class="tr-dir-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white">Auto-Detect</button>
+                <button type="button" data-dir="id2ja" class="tr-dir-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">ID → JP</button>
+                <button type="button" data-dir="ja2id" class="tr-dir-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">JP → ID</button>
+              </div>
+            </div>
+
+            <!-- Input Textarea & Voice Controls -->
+            <div class="relative">
+              <textarea id="tr-input" rows="3" placeholder="Ketik bahasa Indonesia, Kanji, Hiragana, Katakana, atau Romaji... (mis: Permisi, mau ukur tensi / 褥瘡予防 / ketsuatsu)" class="w-full p-4 pr-10 rounded-2xl bg-slate-50 dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 focus:border-teal-500 focus:outline-none text-sm sm:text-base font-jp leading-relaxed"></textarea>
+              <button id="btn-tr-clear" type="button" class="absolute top-3 right-3 text-slate-400 hover:text-slate-600 text-sm font-bold" title="Bersihkan">✕</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-tr-submit" type="button" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-extrabold shadow transition">
+                🌐 Terjemahkan & Bedah Konteks
+              </button>
+              <button id="btn-tr-mic-id" type="button" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 hover:bg-rose-500/25 text-xs font-bold transition">
+                🎙️ Suara ID
+              </button>
+              <button id="btn-tr-mic-ja" type="button" class="px-3.5 py-2.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 hover:bg-sky-500/25 text-xs font-bold transition">
+                🎙️ Suara JP
+              </button>
+              <span class="ml-auto text-[11px] font-bold ai-status-pill text-slate-400">Offline Smart</span>
+            </div>
+
+            <!-- Quick Chips -->
+            <div class="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div class="text-[11px] font-bold text-slate-400">Frasa Cepat Sekali Ketuk:</div>
+              <div id="tr-quick-chips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+            </div>
+          </div>
+
+          <!-- Dynamic Result Card -->
+          <div id="tr-result-card" class="hidden"></div>
+
+          <!-- Offline History & Favorites -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-sm sm:text-base">🕘 Riwayat & Favorit Offline (IndexedDB)</h3>
+              <div class="flex gap-1.5">
+                <button type="button" data-hfilter="all" class="tr-hist-tab px-3 py-1 rounded-lg text-xs font-bold bg-teal-600 text-white">Semua</button>
+                <button type="button" data-hfilter="fav" class="tr-hist-tab px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">★ Favorit</button>
+              </div>
+            </div>
+            <div id="tr-history-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          </div>
+        </section>
+
+        <!-- =====================================================
+             TAB 3: AI SENSEI & LIVE VOICE ROLEPLAY (4 PERSONA)
+             ===================================================== -->
+        <section id="view-voice" class="tab-view hidden space-y-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h2 class="text-xl font-extrabold">🎙️ AI Sensei & Live Voice Roleplay</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pilih 1 dari 4 persona Jepang. Bicara via mikrofon atau ketik, lalu dapatkan balasan suara natural + koreksi halus!</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-voice-furi-toggle" type="button" class="px-3 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-bold">Furigana: ON</button>
+                <button id="btn-voice-clear-chat" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">↺ Reset Chat</button>
+              </div>
+            </div>
+
+            <!-- 4 Persona Selector -->
+            <div id="voice-persona-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+          </div>
+
+          <!-- Chat Conversation Box -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden">
+            <div id="voice-chat-feed" class="p-4 sm:p-5 space-y-4 min-h-[320px] max-h-[520px] overflow-y-auto bg-slate-50/70 dark:bg-slate-950/60"></div>
+
+            <!-- Input Composer -->
+            <div class="p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2">
+              <div class="flex items-center gap-2">
+                <button id="btn-voice-mic" type="button" class="w-11 h-11 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-lg flex items-center justify-center shrink-0 shadow transition" title="Tekan untuk berbicara bahasa Jepang">
+                  🎙️
+                </button>
+                <input id="voice-text-input" type="text" placeholder="Atau ketik balasan bahasa Jepang/Indonesia di sini..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-teal-500 focus:outline-none text-sm font-jp" />
+                <button id="btn-voice-send" type="button" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-bold shrink-0 shadow">
+                  Kirim →
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                <span>Saran cepat: 失礼いたします。血圧を測らせていただけますか。</span>
+                <span class="ai-status-pill font-bold">Offline Smart</span>
+              </div>
+              <!-- NEW v5: Compare Voice Recorder (Rekam & Putar Ulang Suara Sendiri) -->
+              <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <button id="btn-rec-toggle" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 text-xs font-bold transition">
+                    ⏺ Rekam Suara Sendiri
+                  </button>
+                  <span id="rec-status-lbl" class="text-[11px] text-slate-400">Bandingkan intonasi Anda dengan audio Jepang</span>
+                </div>
+                <audio id="rec-playback-audio" controls class="hidden h-8 max-w-[220px]"></audio>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =====================================================
+             TAB 4: KANA & 50 KANJI DOJO STUDIO
+             ===================================================== -->
+        <section id="view-kana" class="tab-view hidden space-y-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+              <div>
+                <h2 class="text-xl font-extrabold">あ字 Kana & 50 Kanji Dojo Studio</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pelajari 104 pasang Hiragana/Katakana + 50 Kanji N5/N4/Kaigo dengan audio, animasi urutan goresan & kanvas tulis tangan.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+                  <button type="button" data-kscript="hiragana" class="kscript-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white">Hiragana</button>
+                  <button type="button" data-kscript="katakana" class="kscript-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">Katakana</button>
+                  <button type="button" data-kscript="both" class="kscript-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">あ/ア</button>
+                </div>
+              </div>
+            </div>
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button type="button" data-kcat="gojuuon" class="kcat-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/40 whitespace-nowrap">Gojuuon (46)</button>
+              <button type="button" data-kcat="dakuten" class="kcat-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 whitespace-nowrap">Dakuten & Handakuten (25)</button>
+              <button type="button" data-kcat="yoon" class="kcat-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 whitespace-nowrap">Yoon (33)</button>
+              <button type="button" data-kcat="kanji" class="kcat-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 whitespace-nowrap">🈴 50 Kanji Kaigo Dojo</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+              <div class="p-3.5 rounded-xl bg-teal-500/10 border border-teal-500/25 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div id="kana-banner-char" class="text-3xl sm:text-4xl font-jp font-black text-teal-700 dark:text-teal-300 shrink-0">あ / ア</div>
+                  <div class="min-w-0">
+                    <div id="kana-banner-title" class="text-sm font-extrabold truncate">Romaji: A</div>
+                    <div id="kana-banner-note" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></div>
+                  </div>
+                </div>
+                <button id="btn-kana-speak" type="button" class="px-3 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold shrink-0">🔊 Bunyi</button>
+              </div>
+              <div id="kana-grid-box" class="grid grid-cols-5 gap-2"></div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-5">
+              <!-- Genkouyoushi Handwriting Canvas + Stroke Order Animation -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="font-bold text-base">✍️ Kanvas Tulis *Genkouyoushi*</h3>
+                    <p class="text-[11px] text-slate-500">Sentuhan layar HP/Tablet & Mouse/Trackpad Laptop</p>
+                  </div>
+                  <button id="btn-kana-wm" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">👁️ ON</button>
+                </div>
+
+                <div class="max-w-[280px] mx-auto">
+                  <div class="genkouyoushi-box aspect-square w-full shadow-inner">
+                    <div class="genkouyoushi-grid"></div>
+                    <div id="kana-wm" class="genkouyoushi-watermark">あ</div>
+                    <canvas id="dojo-canvas" width="300" height="300" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                  <button id="btn-dojo-anim" type="button" class="py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">▶ Animasi</button>
+                  <button id="btn-dojo-undo" type="button" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ Undo</button>
+                  <button id="btn-dojo-clear" type="button" class="py-2 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold">🗑 Hapus</button>
+                </div>
+              </div>
+
+              <!-- Quick Character Quiz -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                <div class="flex items-center justify-between text-xs font-bold">
+                  <span class="text-sm">⚡ Mini-Kuis Tebak Huruf</span>
+                  <span class="text-teal-600 dark:text-teal-400">Skor: <span id="kmini-score">0/0</span></span>
+                </div>
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center">
+                <div id="kmini-q" class="text-5xl font-jp font-black">あ</div>
+                <div id="kmini-fb" class="h-5 text-xs font-bold mt-2"></div>
+              </div>
+              <div id="kmini-opts" class="grid grid-cols-2 gap-2"></div>
+            </div>
+
+            <!-- NEW v5.1: Pitch Accent & Homophones Guide -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-sm">🎵 Awas Salah Nada! (*Pitch Accent* & Kata Mirip)</h3>
+              </div>
+              <div id="pitch-tips-list" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+          </div>
+        </section>
+
+        <!-- =====================================================
+             TAB 5: PRO SRS FLASHCARD (SM-2 + AI 10-CARD GENERATOR)
+             ===================================================== -->
+        <section id="view-srs" class="tab-view hidden space-y-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h2 class="text-xl font-extrabold">🗂️ Pro SRS Flashcard (390+ Kartu SM-2)</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Shortcut Desktop: <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">Spasi</kbd> balik kartu • <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">1–4</kbd> nilai SRS.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-srs-ai-toggle" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow">✨ AI Generate 10 Kartu</button>
+                <button id="btn-srs-add-toggle" type="button" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow">+ Tambah Manual</button>
+              </div>
+            </div>
+
+            <!-- Deck Filter Pills -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              <button type="button" data-deck="all" class="srs-deck px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-600 text-white whitespace-nowrap">Semua (390+)</button>
+              <button type="button" data-deck="minna_n5" class="srs-deck px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 whitespace-nowrap">Minna N5</button>
+              <button type="button" data-deck="minna_n4" class="srs-deck px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 whitespace-nowrap">Minna N4</button>
+              <button type="button" data-deck="anatomi_ttv" class="srs-deck px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 whitespace-nowrap">Anatomi & TTV</button>
+              <button type="button" data-deck="kaigo_adl" class="srs-deck px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 whitespace-nowrap">ADL & Demensia</button>
+              <button type="button" data-deck="keigo_panti" class="srs-deck px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 whitespace-nowrap">Keigo Panti</button>
+              <button type="button" data-deck="moushiokuri" class="srs-deck px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 whitespace-nowrap">Moushiokuri</button>
+              <button type="button" data-deck="custom" class="srs-deck px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 whitespace-nowrap">Kartu Saya</button>
+              <button type="button" data-deck="weak" class="srs-deck px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 whitespace-nowrap">🔥 Kartu Sulit</button>
+            </div>
+
+            <!-- Display Mode + Stats -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
+              <div class="flex gap-3 font-bold">
+                <span class="text-amber-600 dark:text-amber-400">Due: <span id="srs-due">0</span></span>
+                <span class="text-emerald-600 dark:text-emerald-400">Dikuasai: <span id="srs-learned">0</span></span>
+                <span class="text-slate-400">Deck: <span id="srs-total">0</span></span>
+              </div>
+              <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5">
+                <button type="button" data-smode="furigana" class="srs-mode-btn px-2.5 py-1 rounded-lg font-bold bg-teal-600 text-white">Kanji+Furi</button>
+                <button type="button" data-smode="kanji_only" class="srs-mode-btn px-2.5 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300">Kanji Saja</button>
+                <button type="button" data-smode="audio_only" class="srs-mode-btn px-2.5 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300">🎧 Audio Saja</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI 10-Card Generator Box -->
+          <form id="form-srs-ai" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-amber-400/70 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm">✨ AI Generate 10 Kartu Flashcard Baru Otomatis</h3>
+              <button id="btn-srs-ai-close" type="button" class="text-xs text-slate-400">✕</button>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="srs-ai-topic" type="text" required placeholder="Ketik 1 topik (mis: istilah pasien demensia / alat rehabilitasi / perawatan luka)..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+              <button id="btn-srs-ai-submit" type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow">Buat Kartu →</button>
+            </div>
+          </form>
+
+          <!-- Manual Add Card Form -->
+          <form id="form-srs-add" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-teal-500/50 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm">➕ Tambah Kosakata Sendiri</h3>
+              <button id="btn-srs-add-close" type="button" class="text-xs text-slate-400">✕</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+              <input id="add-c-kanji" type="text" required placeholder="Kanji / Jepang *" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-jp" />
+              <input id="add-c-kana" type="text" required placeholder="Kana (cara baca) *" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-jp" />
+              <input id="add-c-romaji" type="text" required placeholder="Romaji *" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800" />
+              <input id="add-c-arti" type="text" required placeholder="Arti Indonesia *" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800" />
+              <input id="add-c-exjp" type="text" placeholder="Contoh kalimat Jepang" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-jp" />
+              <input id="add-c-exid" type="text" placeholder="Arti contoh kalimat" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800" />
+            </div>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold shadow">💾 Simpan Kartu</button>
+          </form>
+
+          <!-- 3D Flip Card Stage -->
+          <div id="srs-stage" class="max-w-2xl mx-auto space-y-4">
+            <div id="srs-card-wrap" class="perspective-1000 cursor-pointer select-none">
+              <div id="srs-flip" class="flip-card-inner">
+                <div class="flip-card-face flip-card-front bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 shadow-lg p-6">
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="srs-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300"></span>
+                    <div class="flex gap-1.5">
+                      <button id="btn-srs-del" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 text-xs font-bold">🗑</button>
+                      <button id="btn-srs-play-front" type="button" class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-600 hover:text-white text-xs font-bold">🔊 Audio</button>
+                    </div>
+                  </div>
+                  <div class="my-auto text-center py-6">
+                    <div id="srs-front-text" class="text-5xl sm:text-6xl font-jp font-black leading-relaxed"></div>
+                    <div id="srs-audio-hint" class="hidden text-sm font-bold text-teal-600 dark:text-teal-400 mt-3">🎧 Dengarkan suara lalu tebak arti & kanjinya!</div>
+                  </div>
+                  <div class="text-center text-xs text-slate-400">Ketuk kartu / tekan Spasi untuk melihat jawaban</div>
+                </div>
+
+                <div class="flip-card-face flip-card-back bg-white dark:bg-slate-900 border-2 border-teal-500/60 shadow-lg p-6 overflow-y-auto">
+                  <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                      <div id="srs-back-kanji" class="text-2xl sm:text-3xl font-jp font-black"></div>
+                      <div class="text-xs sm:text-sm text-teal-600 dark:text-teal-400 font-bold">
+                        <span id="srs-back-kana" class="font-jp"></span> • <span id="srs-back-romaji"></span>
+                      </div>
+                    </div>
+                    <button id="btn-srs-play-back" type="button" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold shrink-0">🔊 Kata</button>
+                  </div>
+                  <div class="my-auto py-3 space-y-3">
+                    <div>
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Arti Indonesia</div>
+                      <div id="srs-back-arti" class="text-xl sm:text-2xl font-extrabold"></div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] font-bold uppercase text-teal-600 dark:text-teal-400">Contoh Kalimat</span>
+                        <button id="btn-srs-play-ex" type="button" class="px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-bold">🔊</button>
+                      </div>
+                      <p id="srs-back-exjp" class="font-jp font-bold text-sm sm:text-base"></p>
+                      <p id="srs-back-exid" class="text-xs text-slate-500 mt-1"></p>
+                    </div>
+                  </div>
+                  <div class="text-center text-[11px] text-slate-400">Tekan angka 1–4 atau tombol di bawah</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button type="button" data-rate="again" class="srs-rate py-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-700 dark:text-rose-300 font-extrabold text-sm">1. Ulangi <span id="ivl-again" class="block text-xs opacity-75">1m</span></button>
+              <button type="button" data-rate="hard" class="srs-rate py-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-extrabold text-sm">2. Sulit <span id="ivl-hard" class="block text-xs opacity-75">1h</span></button>
+              <button type="button" data-rate="good" class="srs-rate py-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-700 dark:text-sky-300 font-extrabold text-sm">3. Lumayan <span id="ivl-good" class="block text-xs opacity-75">3h</span></button>
+              <button type="button" data-rate="easy" class="srs-rate py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-extrabold text-sm">4. Mudah <span id="ivl-easy" class="block text-xs opacity-75">7h</span></button>
+            </div>
+          </div>
+
+          <div id="srs-done" class="hidden max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 text-center space-y-3">
+            <div class="text-5xl">🎉</div>
+            <h3 class="text-lg font-extrabold">Hebat! Semua Kartu Jatuh Tempo Selesai!</h3>
+            <button id="btn-srs-cram" type="button" class="px-5 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-bold shadow">🔄 Latihan Bebas Deck Ini</button>
+          </div>
+        </section>
+
+        <!-- =====================================================
+             TAB 6: BUNPOU LAB, KAMUS, MOUSHIOKURI & SHADOWING
+             ===================================================== -->
+        <section id="view-bunpou" class="tab-view hidden space-y-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <h2 class="text-xl font-extrabold">🩺 Bunpou Lab, Kamus Kaigo, Moushiokuri & Shadowing</h2>
+            <div class="flex gap-2 overflow-x-auto no-scrollbar">
+              <button type="button" data-bsub="grammar" class="bsub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 text-white whitespace-nowrap">📘 Bunpou & Susun Kalimat</button>
+              <button type="button" data-bsub="moushiokuri" class="bsub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 dark:bg-slate-800 whitespace-nowrap">📋 Simulator Operan & Kamus</button>
+              <button type="button" data-bsub="shadowing" class="bsub-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 dark:bg-slate-800 whitespace-nowrap">🎧 16 Dialog & Cerita Pendek</button>
+            </div>
+          </div>
+
+          <!-- Sub-panel Grammar -->
+          <div id="bsub-grammar" class="space-y-5">
+            <!-- Interactive Sentence Builder -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-teal-500/40 shadow-sm space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-500/15 text-teal-700 dark:text-teal-300">🧩 Mini-Game (+15 XP)</span>
+                  <h3 class="font-extrabold text-base mt-0.5">Susun Kalimat Jepang & Kaigo</h3>
+                </div>
+                <span class="text-xs font-bold text-slate-400"><span id="sd-idx">1</span>/<span id="sd-total">15</span></span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div id="sd-level" class="text-[11px] font-bold text-teal-600 dark:text-teal-400"></div>
+                <div id="sd-prompt" class="font-extrabold text-sm sm:text-base mt-0.5"></div>
+              </div>
+              <div id="sd-answer" class="min-h-[52px] p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border-2 border-dashed border-slate-300 dark:border-slate-700 flex flex-wrap gap-2 items-center"></div>
+              <div id="sd-bank" class="flex flex-wrap gap-2"></div>
+              <div id="sd-fb" class="hidden p-3 rounded-xl text-xs sm:text-sm font-bold"></div>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-sd-check" type="button" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">✔ Periksa</button>
+                <button id="btn-sd-hint" type="button" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">💡 Petunjuk</button>
+                <button id="btn-sd-next" type="button" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Berikutnya ↻</button>
+              </div>
+            </div>
+
+            <!-- Level Filter for 42 Grammar Patterns -->
+            <div class="flex items-center justify-between gap-2 flex-wrap px-1">
+              <h3 class="font-extrabold text-base">42 Pola Tata Bahasa Inti (N5 → N4 → N3 Kaigo)</h3>
+              <div class="flex gap-1.5">
+                <button type="button" data-blv="all" class="blv-btn px-3 py-1 rounded-lg text-xs font-bold bg-teal-600 text-white">Semua</button>
+                <button type="button" data-blv="N5" class="blv-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800">N5</button>
+                <button type="button" data-blv="N4" class="blv-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800">N4</button>
+                <button type="button" data-blv="N3 Kaigo" class="blv-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800">N3 Kaigo</button>
+              </div>
+            </div>
+            <div id="bunpou-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+          </div>
+
+          <!-- Sub-panel Moushiokuri Simulator & Smart Kaigo Dictionary -->
+          <div id="bsub-moushiokuri" class="hidden space-y-5">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-teal-500/40 shadow-sm space-y-4">
+              <div>
+                <h3 class="font-extrabold text-lg">📋 Simulator Operan Shift Pagi / Siang / Malam (*Moushiokuri*)</h3>
+                <p class="text-xs text-slate-500">Isi kondisi pasien → otomatis menjadi paragraf *Moushiokuri* bahasa Jepang sopan + audio!</p>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+                <div>
+                  <label class="font-bold block mb-1">Shift</label>
+                  <select id="ms-shift" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <option value="朝|夜勤から日勤">Pagi (Yakin→Nikkin)</option>
+                    <option value="昼|日勤から遅番">Siang (Nikkin→Osoban)</option>
+                    <option value="夜|遅番から夜勤">Malam (Osoban→Yakin)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Kamar & Nama</label>
+                  <input id="ms-patient" type="text" value="203号室の佐藤様" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-jp" />
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Suhu (°C)</label>
+                  <input id="ms-temp" type="text" value="36.6" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Tensi (mmHg)</label>
+                  <input id="ms-bp" type="text" value="128/78" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">Makan (%)</label>
+                  <select id="ms-meal" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <option value="10">100% (全量)</option>
+                    <option value="8" selected>80% (8割)</option>
+                    <option value="5">50% (5割)</option>
+                    <option value="3">30% (3割)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold block mb-1">BAB / BAK</label>
+                  <select id="ms-elim" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <option value="排尿・排便ともに異常ありません。">Normal</option>
+                    <option value="排便が3日間ないため観察をお願いします。">Belum BAB 3 hr</option>
+                    <option value="軟便が1回あり、陰部洗浄を行いました。">BAB Lembek 1x</option>
+                  </select>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                <p id="ms-out-jp" class="font-jp font-bold text-sm sm:text-base leading-relaxed"></p>
+                <p id="ms-out-id" class="text-xs text-slate-500 pt-1 border-t border-slate-200 dark:border-slate-800"></p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-ms-speak" type="button" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold shadow">🔊 Putar Audio (1.0x)</button>
+                <button id="btn-ms-slow" type="button" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">🐢 0.7x</button>
+                <button id="btn-ms-save-diary" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold">📓 Simpan ke Jurnal</button>
+              </div>
+            </div>
+
+            <!-- NEW v5: Interactive Medical Numbers & Shift Hours Drill -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-amber-400/50 shadow-sm space-y-3.5">
+              <div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300">🔢 Drill Angka Klinis (+8 XP)</span>
+                <h3 class="font-extrabold text-base sm:text-lg mt-1">Latihan Angka Medis, TTV, Porsi (割), Obat & Jam Shift</h3>
+              </div>
+              <div id="mednum-cat-tabs" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+              <div id="mednum-stage" class="space-y-3"></div>
+            </div>
+
+            <!-- Instant Kaigo Dictionary Search -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+              <h3 class="font-extrabold text-base">🔍 Kamus Kaigo & N5/N4 Cerdas (390+ Entri Instan)</h3>
+              <input id="dict-search" type="search" placeholder="Ketik Indonesia, Romaji, Kana, atau Kanji (mis: mandi, jokusou, demensia, 血圧)..." class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:border-teal-500" />
+              <div id="dict-results" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[460px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <!-- Sub-panel Shadowing 16 Dialogs & 4 Short Stories -->
+          <div id="bsub-shadowing" class="hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-scgroup="stories" class="scgrp-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-600 text-white">📖 Cerita Pendek (4)</button>
+                <button type="button" data-scgroup="adl" class="scgrp-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">♿ ADL Panti (5)</button>
+                <button type="button" data-scgroup="moushiokuri" class="scgrp-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">📋 Operan 3 Shift (3)</button>
+                <button type="button" data-scgroup="klinis" class="scgrp-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">🚨 Klinis & Gempa (4)</button>
+                <button type="button" data-scgroup="gtog" class="scgrp-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">👔 Wawancara G to G (2)</button>
+                <button type="button" data-scgroup="daily" class="scgrp-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">🏪 Survival Harian (2)</button>
+              </div>
+              <div id="sc-item-pills" class="flex gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-slate-200 dark:border-slate-800"></div>
+            </div>
+            <div id="sc-pause-banner" class="hidden p-3 rounded-xl bg-amber-500/15 border-2 border-amber-500 text-amber-800 dark:text-amber-200 text-xs sm:text-sm font-extrabold text-center"></div>
+            <div id="sc-stage" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3"></div>
+          </div>
+        </section>
+
+        <!-- =====================================================
+             TAB 7: BANK KUIS (65 SOAL), UJIAN WAKTU & JURNAL AI
+             ===================================================== -->
+        <section id="view-quiz" class="tab-view hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+              <div>
+                <h2 class="text-xl font-extrabold">📝 Bank Kuis & Simulasi JLPT / Kokka Shiken (65 Soal)</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Latihan cepat, Ujian Berwaktu (Timer), dan Review Otomatis Jawaban Salah.</p>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                <button type="button" data-qmode="quick10" class="qstart-btn p-3.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold shadow text-left">⚡ Latihan Cepat<span class="block font-normal opacity-85 mt-0.5">10 Soal Acak</span></button>
+                <button type="button" data-qmode="exam_timed" class="qstart-btn p-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold shadow text-left">⏱ Ujian Waktu<span class="block font-normal opacity-85 mt-0.5">20 Soal / 10 Menit</span></button>
+                <button type="button" data-qmode="jlpt_n5n4" class="qstart-btn p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:border-teal-500 border border-slate-200 dark:border-slate-700 font-bold text-left">📘 JLPT N5/N4<span class="block font-normal opacity-75 mt-0.5">24 Soal</span></button>
+                <button type="button" data-qmode="choukai" class="qstart-btn p-3.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold text-left">🎧 Choukai Audio<span class="block font-normal opacity-75 mt-0.5">10 Soal Suara</span></button>
+                <button type="button" data-qmode="moushiokuri" class="qstart-btn p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-left">📋 Moushiokuri<span class="block font-normal opacity-75 mt-0.5">15 Soal Operan</span></button>
+                <button type="button" data-qmode="kokka_kaigo" class="qstart-btn p-3.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-left">🏆 Kokka Shiken<span class="block font-normal opacity-75 mt-0.5">16 Soal Inti</span></button>
+              </div>
+
+              <button id="btn-quiz-review-missed" type="button" class="w-full py-2 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-extrabold">
+                🔁 Ulangi Soal yang Pernah Salah (<span id="missed-count">0</span>)
+              </button>
+
+              <!-- Active Quiz Runner -->
+              <div id="q-runner" class="hidden space-y-3.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between text-xs font-bold">
+                  <span id="q-title" class="text-teal-600 dark:text-teal-400"></span>
+                  <span id="q-timer" class="hidden text-rose-600 font-mono">10:00</span>
+                  <span><span id="q-idx">1</span>/<span id="q-total">10</span></span>
+                </div>
+                <div id="q-audio-box" class="hidden p-3 rounded-xl bg-sky-500/10 border border-sky-500/40 flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold">🎧 Klip Audio Choukai:</span>
+                  <div class="flex gap-1.5">
+                    <button id="btn-q-play" type="button" class="px-3 py-1 rounded-lg bg-sky-600 text-white text-xs font-bold">🔊 Putar</button>
+                    <button id="btn-q-slow" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-xs font-bold">🐢 0.7x</button>
+                  </div>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                  <p id="q-text" class="font-jp font-bold text-sm sm:text-base whitespace-pre-line leading-relaxed"></p>
+                </div>
+                <div id="q-opts" class="space-y-2"></div>
+                <div id="q-exp" class="hidden p-3.5 rounded-xl border text-xs sm:text-sm space-y-1"></div>
+                <div class="flex justify-end">
+                  <button id="btn-q-next" type="button" class="hidden px-5 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">Lanjut →</button>
+                </div>
+              </div>
+
+              <div id="q-result" class="hidden p-5 rounded-2xl bg-gradient-to-br from-teal-700 to-slate-900 text-white text-center space-y-2">
+                <div class="text-xs text-teal-200 uppercase font-bold">Skor Akhir</div>
+                <div id="q-final-pct" class="text-4xl font-black">0%</div>
+                <p id="q-final-msg" class="text-xs sm:text-sm text-teal-100"></p>
+              </div>
+
+              <!-- NEW v5: Category Readiness Report -->
+              <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                <h3 class="font-bold text-xs uppercase tracking-wider text-slate-400">📊 Rapor Kesiapan per Kategori (Riwayat Kesalahan)</h3>
+                <div id="quiz-readiness-bars" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+              </div>
+            </div>
+
+            <!-- Jurnal 3 Kalimat Harian + AI Grammar Checker -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3.5">
+              <div>
+                <h2 class="text-lg font-extrabold">📓 Jurnal 3 Kalimat & AI Grammar Checker</h2>
+                <p class="text-xs text-slate-500">Tulis 3 kalimat bahasa Jepang lalu klik <strong>Periksa dengan AI</strong> untuk mendapat skor 1–100 & versi lebih natural!</p>
+              </div>
+              <textarea id="diary-inp" rows="5" placeholder="1. 今朝、佐藤さんの体温は36度6分でした。&#10;2. 朝食を全量召し上がりました。&#10;3. 今日も笑顔で声かけを頑張ります。" class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-jp focus:outline-none focus:border-teal-500"></textarea>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-diary-check-ai" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow">✨ Periksa dengan AI</button>
+                <button id="btn-diary-save" type="button" class="py-2.5 px-4 rounded-xl bg-teal-600 text-white text-xs font-bold shadow">💾 Simpan</button>
+                <button id="btn-diary-speak" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">🔊</button>
+              </div>
+              <div id="diary-ai-feedback" class="hidden p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-amber-400/50 space-y-2 text-xs"></div>
+              <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                <h3 class="font-bold text-xs uppercase text-slate-400">Riwayat Jurnal (<span id="diary-count">0</span>)</h3>
+                <div id="diary-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- FLOATING CONTEXT-AWARE AI ASSISTANT BUTTON -->
+  <button id="btn-fab-ai" type="button" class="fab-ai px-3.5 py-2.5 rounded-full bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-500 hover:to-sky-500 text-white text-xs font-extrabold shadow-xl flex items-center gap-1.5 transition active:scale-95" title="Tanya AI Cara Pakai / Materi halaman ini">
+    <span>🤖</span>
+    <span class="hidden sm:inline">Tanya AI</span>
+  </button>
+
+  <!-- ==========================================
+       MOBILE BOTTOM NAVIGATION (iPhone / Android Safe Area)
+       ========================================== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass border-t border-slate-200/80 dark:border-slate-800/80 pb-safe" aria-label="Navigasi Bawah">
+    <div class="grid grid-cols-5 h-16">
+      <button type="button" data-tab="dashboard" class="nav-btn active flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+        <span class="text-lg leading-none">📊</span><span>Home</span>
+      </button>
+      <button type="button" data-tab="translator" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+        <span class="text-lg leading-none">🌐</span><span>Translate</span>
+      </button>
+      <button type="button" data-tab="srs" class="nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+        <span class="text-lg leading-none">🗂️</span><span>SRS</span>
+        <span class="srs-due-badge absolute top-1.5 right-3 px-1 min-w-[16px] h-[16px] flex items-center justify-center text-[9px] font-extrabold rounded-full bg-teal-600 text-white">0</span>
+      </button>
+      <button type="button" data-tab="bunpou" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+        <span class="text-lg leading-none">🩺</span><span>Kaigo</span>
+      </button>
+      <button type="button" data-tab="quiz" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+        <span class="text-lg leading-none">📝</span><span>Kuis</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =========================================================
+       MODAL 1: PENGATURAN BYOK GEMINI API & VOICE ENGINE
+       ========================================================= -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-teal-700 to-slate-900 text-white">
+        <h3 class="font-extrabold text-base">⚙️ Pengaturan AI (BYOK Gratis) & Suara</h3>
+        <button id="btn-close-settings" type="button" class="w-8 h-8 rounded-lg bg-white/15 font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs sm:text-sm">
+        <div class="p-3 rounded-xl bg-teal-500/10 border border-teal-500/30 text-xs leading-relaxed">
+          🔒 <strong>Aman & 100% Gratis:</strong> Aplikasi ini tidak menyimpan API key di kode sumber. Tempelkan <strong>Gemini API Key Free Tier</strong> milik Anda dari <em>aistudio.google.com</em> — tersimpan lokal hanya di browser perangkat Anda.
+        </div>
+        <div>
+          <label class="font-bold text-xs block mb-1">Gemini API Key (Opsional — untuk Mode AI Penuh)</label>
+          <input id="set-gemini-key" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-xs" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-xs block mb-1">Model Gemini</label>
+            <select id="set-gemini-model" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (Cepat & Gratis)</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-xs block mb-1">Kecepatan Audio (<span id="set-rate-lbl">1.0x</span>)</label>
+            <input id="set-rate" type="range" min="0.5" max="1.2" step="0.1" value="1.0" class="w-full accent-teal-600 mt-2" />
+          </div>
+        </div>
+        <div>
+          <label class="font-bold text-xs block mb-1">Pilihan Suara Jepang (Web Speech API)</label>
+          <select id="set-voice-uri" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"></select>
+        </div>
+        <button id="btn-save-settings" type="button" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold shadow">💾 Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: AI ONBOARDING GUIDE & RENCANA BELAJAR ADAPTIF
+       ========================================================= -->
+  <div id="modal-onboarding" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-teal-700 to-slate-900 text-white">
+        <h3 class="font-extrabold text-base">🎯 AI Onboarding — Susun Rencana Belajar Anda</h3>
+        <button id="btn-close-onboarding" type="button" class="w-8 h-8 rounded-lg bg-white/15 font-bold">✕</button>
+      </div>
+      <form id="form-onboarding" class="p-5 space-y-4 text-xs sm:text-sm">
+        <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+          Selamat datang di <strong>KaigoNihongo v4</strong>! Jawab 3 pertanyaan singkat agar sistem menyusun rencana belajar harian yang paling pas dengan jadwal shift Anda:
+        </p>
+        <div>
+          <label class="font-bold text-xs block mb-1">1. Level Bahasa Jepang Anda Saat Ini</label>
+          <select id="ob-level" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <option value="Nol / Belum Hafal Kana">Nol / Belum Hafal Hiragana-Katakana</option>
+            <option value="Pemula / Minna N5">Pemula / Sedang belajar N5</option>
+            <option value="Menengah / Persiapan N4">Menengah / Persiapan N4 & Matching G to G</option>
+            <option value="N3 Kaigo / Persiapan Kokka Shiken">Sudah di Jepang / Target Kokka Shiken</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-bold text-xs block mb-1">2. Target Tanggal Seleksi</label>
+            <input id="ob-date" type="date" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800" />
+          </div>
+          <div>
+            <label class="font-bold text-xs block mb-1">3. Waktu Luang / Hari</label>
+            <select id="ob-mins" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <option value="45">45 Menit (Shift Padat)</option>
+              <option value="90" selected>90 Menit (Ideal)</option>
+              <option value="120">120 Menit (Intensif)</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold shadow">🚀 Terapkan Rencana Belajar Adaptif</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: CONTEXT-AWARE FLOATING AI HELPER
+       ========================================================= -->
+  <div id="modal-ai-help" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-teal-700 to-sky-700 text-white">
+        <h3 class="font-extrabold text-sm">🤖 Asisten Konteks KaigoNihongo</h3>
+        <button id="btn-close-ai-help" type="button" class="w-7 h-7 rounded-lg bg-white/15 font-bold text-xs">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs sm:text-sm">
+        <div id="ai-help-output" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 leading-relaxed whitespace-pre-line max-h-60 overflow-y-auto"></div>
+        <form id="form-ai-help" class="flex gap-2">
+          <input id="ai-help-input" type="text" placeholder="Tanya cara pakai atau arti kata Jepang..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">Tanya</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 4: MULTI-PROFIL PENGGUNA & LEADERBOARD
+       ========================================================= -->
+  <div id="modal-profile" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-teal-700 to-slate-900 text-white">
+        <h3 class="font-extrabold text-base">👥 Multi-Profil & Papan Peringkat Lokal</h3>
+        <button id="btn-close-profile" type="button" class="w-8 h-8 rounded-lg bg-white/15 font-bold">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <form id="form-new-profile" class="flex gap-2">
+          <select id="prof-avatar" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-lg">
+            <option>🧑‍⚕️</option><option>👩‍⚕️</option><option>👨‍⚕️</option><option>🌸</option><option>🗾</option>
+          </select>
+          <input id="prof-name" type="text" required maxlength="24" placeholder="Nama teman / pengguna baru..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">+ Buat</button>
+        </form>
+        <div id="profile-leaderboard" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULAR SCRIPTS (Zero Build Tool, 100% Static & Deploy-Ready) -->
+  <script src="js/data-kana.js"></script>
+  <script src="js/data-vocab-n5n4.js"></script>
+  <script src="js/data-kaigo.js"></script>
+  <script src="js/data-bunpou.js"></script>
+  <script src="js/data-scenarios.js"></script>
+  <script src="js/data-quiz.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/audio-engine.js"></script>
+  <script src="js/ai-engine.js"></script>
+  <script src="js/translator.js"></script>
+  <script src="js/medical-numbers.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+/* ==========================================================================
+   KaigoNihongo v4.0 — World-Class Universal PWA Styles
+   Typography: Inter + Noto Sans JP | Glassmorphism | 3D Flip | Safe-Area iOS/Android
+   ========================================================================== */
+
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-jp: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
+}
+
+html {
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
+body {
+  overscroll-behavior-y: none;
+  overflow-x: hidden;
+}
+
+.font-jp {
+  font-family: var(--font-jp);
+  letter-spacing: 0.02em;
+}
+
+/* Full Safe Area Support (iPhone Dynamic Island / Home Indicator & Android Gesture Bar) */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.main-bottom-pad {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 1024px) {
+  .main-bottom-pad {
+    padding-bottom: 3rem;
+  }
+}
+
+/* Subtle Glassmorphism */
+.glass {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.dark .glass {
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Ruby / Furigana */
+ruby {
+  ruby-align: center;
+}
+
+ruby rt {
+  font-size: 0.45em;
+  font-weight: 600;
+  color: #0d9488;
+  letter-spacing: 0.03em;
+  user-select: none;
+  transition: opacity 0.2s ease;
+}
+
+.dark ruby rt {
+  color: #5eead4;
+}
+
+.hide-furigana ruby rt {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* 3D Flashcard Flip */
+.perspective-1000 {
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
+
+.flip-card-inner {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.flip-card-inner.is-flipped {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+}
+
+.flip-card-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.flip-card-front {
+  transform: rotateY(0deg);
+  -webkit-transform: rotateY(0deg);
+  z-index: 2;
+}
+
+.flip-card-back {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+}
+
+/* Genkouyoushi Handwriting Grid */
+.genkouyoushi-box {
+  position: relative;
+  background-color: #ffffff;
+  border: 2px solid #0d9488;
+  border-radius: 1rem;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dark .genkouyoushi-box {
+  background-color: #0f172a;
+  border-color: #14b8a6;
+}
+
+.genkouyoushi-grid {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(13, 148, 136, 0.28) calc(50% - 0.5px), rgba(13, 148, 136, 0.28) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(13, 148, 136, 0.28) calc(50% - 0.5px), rgba(13, 148, 136, 0.28) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to right, rgba(13, 148, 136, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(13, 148, 136, 0.1) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 25% 25%, 25% 25%;
+}
+
+.genkouyoushi-watermark {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-jp);
+  font-size: 10.5rem;
+  font-weight: 400;
+  line-height: 1;
+  color: rgba(148, 163, 184, 0.22);
+  user-select: none;
+  transition: opacity 0.2s ease;
+}
+
+.dark .genkouyoushi-watermark {
+  color: rgba(148, 163, 184, 0.15);
+}
+
+/* GitHub-style Contribution Heatmap */
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.heatmap-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 4px;
+  transition: transform 0.15s ease;
+}
+
+.heatmap-cell:hover {
+  transform: scale(1.22);
+}
+
+/* Hide scrollbars on horizontal pill strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth view transitions */
+.tab-view {
+  animation: fadeSlideIn 0.2s ease-out;
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Navigation active highlights */
+.nav-btn.active {
+  color: #0d9488;
+  background-color: rgba(13, 148, 136, 0.11);
+  font-weight: 700;
+}
+
+.dark .nav-btn.active {
+  color: #2dd4bf;
+  background-color: rgba(45, 212, 191, 0.14);
+}
+
+/* Active microphone pulse */
+@keyframes micPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(244, 63, 94, 0);
+  }
+}
+
+.mic-listening {
+  animation: micPulse 1.3s infinite;
+  background-color: #e11d48 !important;
+  color: #ffffff !important;
+}
+
+/* Karaoke active sentence highlight */
+.karaoke-active {
+  border-color: #14b8a6 !important;
+  background-color: rgba(20, 184, 166, 0.12) !important;
+}
+
+/* Sentence builder word tiles */
+.word-tile {
+  transition: transform 0.14s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.word-tile:active {
+  transform: scale(0.95);
+}
+
+/* Modal backdrop */
+.modal-backdrop {
+  background-color: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+/* Floating AI Helper Button safe position above mobile bottom nav */
+.fab-ai {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(5.1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 35;
+}
+
+@media (min-width: 1024px) {
+  .fab-ai {
+    right: 1.5rem;
+    bottom: 1.5rem;
+  }
+}
