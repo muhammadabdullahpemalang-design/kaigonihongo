@@ -477,6 +477,29 @@ window.KAIGO_AI = (() => {
         { word: "行きましょうか", reading: "ikimashou ka", role_id: "Ajakan lembut yang tetap menunggu persetujuan lawan bicara" }
       ],
       cultural_note: "Hindari mengatakan『お風呂に入れてあげます』(saya mandikan) kepada lansia karena terkesan merendahkan; gunakan ajakan『お風呂に入りましょうか』."
+    },
+    {
+      keys: ["熱があります", "熱がある", "demam", "badan panas", "suhu tinggi", "netsu ga arimasu"],
+      kanji_plain: "熱があります。",
+      kanji_ruby: "<ruby>熱<rt>ねつ</rt></ruby>があります。",
+      kana: "ねつがあります。",
+      romaji: "Netsu ga arimasu.",
+      translation_id: "Saya / pasien mengalami demam (suhu tubuh tinggi).",
+      politeness: {
+        casual: { jp: "熱があるんだ。", romaji: "Netsu ga aru nda.", note: "Kasual ke teman/keluarga" },
+        polite: { jp: "熱があります。", romaji: "Netsu ga arimasu.", note: "Sopan standar (Teineigo)" },
+        keigo_kaigo: { jp: "お熱がおありのようですね。体温をお測りしてもよろしいでしょうか。", romaji: "O-netsu ga o-ari no you desu ne. Taion o o-hakari shite mo yoroshii deshou ka?", note: "Sangat santun & penuh perhatian kepada lansia" }
+      },
+      examples: [
+        { tag: "Keluhan Pasien", jp: "今朝から少し熱があります。", ruby: "<ruby>今朝<rt>けさ</rt></ruby>から<ruby>少<rt>すこ</rt></ruby>し<ruby>熱<rt>ねつ</rt></ruby>があります。", romaji: "Kesa kara sukoshi netsu ga arimasu.", id: "Sejak pagi ini ada sedikit demam." },
+        { tag: "Moushiokuri", jp: "佐藤様は38度2分の発熱があります。", ruby: "<ruby>佐藤様<rt>さとうさま</rt></ruby>は38<ruby>度<rt>ど</rt></ruby>2<ruby>分<rt>ぶ</rt></ruby>の<ruby>発熱<rt>はつねつ</rt></ruby>があります。", romaji: "Satou-sama wa sanjuuhachi-do ni-bu no hatsunetsu ga arimasu.", id: "Tuan/Ny. Sato mengalami demam 38,2°C." }
+      ],
+      breakdown: [
+        { word: "熱 (ねつ)", reading: "netsu", role_id: "Demam / suhu panas" },
+        { word: "が", reading: "ga", role_id: "Partikel penanda subjek/gejala" },
+        { word: "あります", reading: "arimasu", role_id: "Ada / mengalami (bentuk sopan)" }
+      ],
+      cultural_note: "Saat melapor ke perawat atau kepala shift, sebutkan angka pasti suhu (misal 38度2分) dan jam pengukuran serta gejala penyerta."
     }
   ];
 
@@ -506,6 +529,8 @@ window.KAIGO_AI = (() => {
         if (kan === qRaw || kana === qRaw || romL === q || artiL === q) s += 100;
         else if (artiL.split(/[\/,;()]/).map((x) => x.trim()).includes(q)) s += 85;
         else if (kan.includes(qRaw) || kana.includes(qRaw) || romL.includes(q) || artiL.includes(q)) s += 55;
+        else if (kan && kan.length >= 1 && /[\u3400-\u9FFF]/.test(kan) && qRaw.includes(kan)) s += 70 + Math.min(20, kan.length * 5);
+        else if (kana && kana.length >= 2 && !/^(あります|します|です|ます|ください|ですか|ました)$/.test(kana) && qRaw.includes(kana)) s += 45 + Math.min(15, kana.length * 3);
         else {
           const words = q.split(/\s+/).filter((w) => w.length > 2);
           words.forEach((w) => {

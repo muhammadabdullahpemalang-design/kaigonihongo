@@ -34,7 +34,7 @@ body {
 }
 
 .main-bottom-pad {
-  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 1024px) {
