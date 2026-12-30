@@ -50,3 +50,20 @@ Cache Service Worker: `kaigonihongo-worldclass-v7.0`
 - **Sinkronisasi Cloud Opsional (Supabase / Google Drive Backup Otomatis)** agar progres bisa tersinkron otomatis lintas iPhone, Android, dan Laptop tanpa export/import manual.
 - **Export Deck ke format Anki `.apkg` / `.csv`** untuk pengguna Anki Desktop.
 - **Ekspansi Bank Soal *Kokka Shiken*** menuju 200+ soal lengkap dengan studi kasus bergambar & hukum asuransi perawatan jangka panjang Jepang (*Kaigo Hoken*).
+
+---
+
+## 4. Hotfix `v7.1` — AI Cepat, Bilingual (ID/JP), & Suara HP Natural
+
+1. **Respon AI Real-Time (`js/ai-engine.js`):**
+   - Prioritas model dipercepat: `gemini-2.5-flash-lite` → `gemini-2.5-flash` → `gemini-2.0-flash-lite` → `gemini-2.0-flash`.
+   - `chatRoleplay` memakai prompt ringkas, `maxOutputTokens: 260`, `timeoutMs: 12000`, dan `thinkingConfig: { thinkingBudget: 0 }` pada model 2.5 agar respon jauh lebih cepat.
+   - Instruksi **bilingual tegas**: AI memahami Bahasa Indonesia, Jepang, atau campuran keduanya dan membalas secara natural + padanan Jepangnya.
+2. **Toggle Bahasa Mic `[ID] | [JP]` (`index.html`, `js/app.js`):**
+   - Ditambahkan sakelar cepat **`ID` (`id-ID`) | `JP` (`ja-JP`)** di sebelah tombol mikrofon Voice Roleplay (dan juga digunakan otomatis oleh mode Telepon Live AI).
+3. **Smart Voice Picker & Pembersih Teks Suara (`js/audio-engine.js`):**
+   - Prioritas suara **iOS/iPhone** (*Kyoko / O-Ren / Otoya* Enhanced untuk JP, *Damayanti* untuk ID) dan **Android/Desktop** (*Google 日本語 / Nanami / Haruka* untuk JP, *Google Bahasa Indonesia / Gadis* untuk ID).
+   - Fungsi `sanitizeForSpeech()` membersihkan markdown (`**`, `` ` ``, `#`), emoji, tag `<rt>`, dan teks romaji/terjemahan di dalam tanda kurung sebelum dibacakan oleh suara `ja-JP`.
+   - Kecepatan default natural mobile diubah ke **`0.92x`**.
+   - Ditambahkan pilihan & tombol **🔊 Cek** suara Jepang dan suara Indonesia di **⚙️ Pengaturan**.
+4. **Service Worker:** Cache dinaikkan ke `kaigonihongo-worldclass-v7.1`.

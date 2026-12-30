@@ -783,10 +783,23 @@ window.KAIGO_APP = (() => {
         loadPersonaMessages();
       });
 
+      let micLang = "ja-JP";
+      document.querySelectorAll(".voice-miclang-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          micLang = b.dataset.miclang || "ja-JP";
+          document.querySelectorAll(".voice-miclang-btn").forEach((x) => {
+            x.className = x.dataset.miclang === micLang
+              ? "voice-miclang-btn px-2 py-2 rounded-lg text-[11px] font-extrabold bg-teal-600 text-white"
+              : "voice-miclang-btn px-2 py-2 rounded-lg text-[11px] font-extrabold text-slate-600 dark:text-slate-300";
+          });
+          toast(`🎙️ Bahasa mikrofon: ${micLang === "id-ID" ? "Indonesia (id-ID)" : "Jepang (ja-JP)"}`, "info");
+        });
+      });
+
       const micBtn = document.getElementById("btn-voice-mic");
       micBtn?.addEventListener("click", () => {
         AUDIO.listen({
-          lang: "ja-JP",
+          lang: micLang,
           onStart: () => micBtn.classList.add("mic-listening"),
           onResult: (transcript) => sendUserMessage(transcript),
           onError: (msg) => toast(msg, "warn"),
@@ -922,9 +935,9 @@ window.KAIGO_APP = (() => {
 
       function listenNextCallTurn() {
         if (!callActive || callMuted) return;
-        setCallUIStatus("🎙️ Giliran Anda — Mendengarkan...", true);
+        setCallUIStatus(`🎙️ Giliran Anda (${micLang === "id-ID" ? "ID" : "JP"}) — Mendengarkan...`, true);
         AUDIO.listen({
-          lang: "ja-JP",
+          lang: micLang,
           onResult: async (transcript) => {
             await submitCallTurn(transcript, "Anda (Suara Terdeteksi)");
           },
@@ -2395,8 +2408,23 @@ window.KAIGO_APP = (() => {
       vSel.innerHTML = voices.length
         ? voices.map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.preferredVoiceURI ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")
         : `<option value="">Suara default sistem ja-JP</option>`;
+      const vIdSel = document.getElementById("set-voice-id-uri");
+      if (vIdSel) {
+        const idVoices = AUDIO.getIndonesianVoices();
+        vIdSel.innerHTML = idVoices.length
+          ? idVoices.map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.preferredIdVoiceURI ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")
+          : `<option value="">Suara default sistem id-ID</option>`;
+      }
       document.getElementById("modal-settings")?.classList.remove("hidden");
     };
+    document.getElementById("btn-test-voice-jp")?.addEventListener("click", () => {
+      AUDIO.setPreferredVoice(document.getElementById("set-voice-uri")?.value || "");
+      AUDIO.testVoice("ja-JP");
+    });
+    document.getElementById("btn-test-voice-id")?.addEventListener("click", () => {
+      AUDIO.setPreferredIdVoice(document.getElementById("set-voice-id-uri")?.value || "");
+      AUDIO.testVoice("id-ID");
+    });
     ["btn-open-settings-desktop", "btn-open-settings-mobile"].forEach((id) => document.getElementById(id)?.addEventListener("click", openSettings));
     document.getElementById("btn-close-settings")?.addEventListener("click", () => document.getElementById("modal-settings")?.classList.add("hidden"));
     document.getElementById("set-rate")?.addEventListener("input", (e) => {
@@ -2441,10 +2469,12 @@ window.KAIGO_APP = (() => {
         geminiApiKey: document.getElementById("set-gemini-key").value.trim(),
         geminiModel: document.getElementById("set-gemini-model").value,
         speechRate: rate,
-        preferredVoiceURI: document.getElementById("set-voice-uri").value
+        preferredVoiceURI: document.getElementById("set-voice-uri").value,
+        preferredIdVoiceURI: document.getElementById("set-voice-id-uri")?.value || ""
       });
       AUDIO.setRate(rate);
       AUDIO.setPreferredVoice(document.getElementById("set-voice-uri").value);
+      AUDIO.setPreferredIdVoice(document.getElementById("set-voice-id-uri")?.value || "");
       refreshGlobalHUD();
       document.getElementById("modal-settings")?.classList.add("hidden");
       toast("✅ Pengaturan AI & Suara disimpan aman di perangkat ini!", "success");

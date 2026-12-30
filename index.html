@@ -484,10 +484,14 @@
             <!-- Input Composer -->
             <div class="p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2">
               <div class="flex items-center gap-2">
-                <button id="btn-voice-mic" type="button" class="w-11 h-11 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-lg flex items-center justify-center shrink-0 shadow transition" title="Tekan untuk berbicara bahasa Jepang">
+                <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 shrink-0" title="Pilih bahasa mikrofon">
+                  <button type="button" data-miclang="id-ID" class="voice-miclang-btn px-2 py-2 rounded-lg text-[11px] font-extrabold text-slate-600 dark:text-slate-300">ID</button>
+                  <button type="button" data-miclang="ja-JP" class="voice-miclang-btn px-2 py-2 rounded-lg text-[11px] font-extrabold bg-teal-600 text-white">JP</button>
+                </div>
+                <button id="btn-voice-mic" type="button" class="w-11 h-11 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-lg flex items-center justify-center shrink-0 shadow transition" title="Tekan untuk berbicara (pilih ID atau JP)">
                   🎙️
                 </button>
-                <input id="voice-text-input" type="text" placeholder="Atau ketik balasan bahasa Jepang/Indonesia di sini..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-teal-500 focus:outline-none text-sm font-jp" />
+                <input id="voice-text-input" type="text" placeholder="Bicara/ketik bahasa Jepang, Indonesia, atau campur..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-teal-500 focus:outline-none text-sm font-jp" />
                 <button id="btn-voice-send" type="button" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-bold shrink-0 shadow">
                   Kirim →
                 </button>
@@ -1069,7 +1073,17 @@
         </div>
         <div>
           <label class="font-bold text-xs block mb-1">Pilihan Suara Jepang (Web Speech API)</label>
-          <select id="set-voice-uri" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"></select>
+          <div class="flex gap-2">
+            <select id="set-voice-uri" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"></select>
+            <button id="btn-test-voice-jp" type="button" class="px-3 py-2 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-extrabold shrink-0" title="Tes suara Jepang">🔊 Cek</button>
+          </div>
+        </div>
+        <div>
+          <label class="font-bold text-xs block mb-1">Pilihan Suara Indonesia (untuk Terjemahan)</label>
+          <div class="flex gap-2">
+            <select id="set-voice-id-uri" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"></select>
+            <button id="btn-test-voice-id" type="button" class="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold shrink-0" title="Tes suara Indonesia">🔊 Cek</button>
+          </div>
         </div>
         <div class="flex gap-2">
           <button id="btn-test-ai" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow">🔍 Uji Koneksi AI</button>
@@ -1232,10 +1246,10 @@
   <script src="js/data-scenarios.js"></script>
   <script src="js/data-quiz.js"></script>
   <script src="js/db.js"></script>
-  <script src="js/audio-engine.js?v=7.0"></script>
-  <script src="js/ai-engine.js?v=7.0"></script>
-  <script src="js/translator.js?v=7.0"></script>
+  <script src="js/audio-engine.js?v=7.1"></script>
+  <script src="js/ai-engine.js?v=7.1"></script>
+  <script src="js/translator.js?v=7.1"></script>
   <script src="js/medical-numbers.js"></script>
-  <script src="js/app.js?v=7.0"></script>
+  <script src="js/app.js?v=7.1"></script>
 </body>
 </html>

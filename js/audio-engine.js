@@ -12,8 +12,10 @@ window.KAIGO_AUDIO = (() => {
   "use strict";
 
   let availableJpVoices = [];
+  let availableIdVoices = [];
   let selectedJpVoice = null;
-  let globalRate = 1.0;
+  let selectedIdVoice = null;
+  let globalRate = 0.92;
   let sequencePlaying = false;
   let seqTimer = null;
   let pauseInterval = null;
@@ -24,13 +26,46 @@ window.KAIGO_AUDIO = (() => {
     return noRt.replace(/<[^>]+>/g, "").trim();
   }
 
+  function sanitizeForSpeech(text, lang = "ja-JP") {
+    let s = stripRubyAndTags(text);
+    // Hapus markdown (**bold**, *italic*, `code`, # heading)
+    s = s.replace(/[`*_~#>]/g, " ");
+    // Hapus emoji & simbol non-teks
+    try {
+      s = s.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, " ");
+    } catch (_) {
+      s = s.replace(/[^\u0020-\u007E\u00A0-\u00FF\u3000-\u30FF\u3400-\u9FFF\uFF00-\uFFEF]/g, " ");
+    }
+    if (lang.startsWith("ja")) {
+      // Jangan biarkan voice ja-JP membacakan romaji/terjemahan Indonesia panjang di dalam tanda kurung
+      s = s.replace(/\([A-Za-z0-9\s,.;:!?'"\/-]{3,}\)/g, " ");
+      // Jika kalimat campuran Jepang + Indonesia yang dipisah newline, ambil bagian aksara Jepang saja
+      const lines = s.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+      const jpLines = lines.filter((l) => /[\u3040-\u30FF\u3400-\u9FFF]/.test(l));
+      if (jpLines.length) s = jpLines.join("。");
+    }
+    return s.replace(/\s+/g, " ").trim();
+  }
+
   function scoreJapaneseVoice(v) {
     let score = 0;
     if (/^ja([-_]JP)?$/i.test(v.lang)) score += 50;
     else if (/^ja/i.test(v.lang)) score += 35;
-    if (/(Natural|Online|Neural)/i.test(v.name)) score += 40;
-    if (/(Nanami|Keita|Kyoko|Otoya|Siri|Haruka|Google\s*日本語|Google\s*Japanese)/i.test(v.name)) score += 30;
-    if (!v.localService) score += 5;
+    if (/(Enhanced|Premium|Natural|Online|Neural)/i.test(v.name)) score += 45;
+    // Prioritas iOS/iPhone (Kyoko, O-Ren, Otoya) & Android/Desktop (Google 日本語, Nanami, Haruka, Keita)
+    if (/(Kyoko|O-?Ren|Otoya|Google\s*日本語|Google\s*Japanese|Nanami|Haruka|Keita|Siri)/i.test(v.name)) score += 35;
+    if (!v.localService) score += 8;
+    return score;
+  }
+
+  function scoreIndonesianVoice(v) {
+    let score = 0;
+    if (/^id([-_]ID)?$/i.test(v.lang)) score += 50;
+    else if (/^id/i.test(v.lang)) score += 35;
+    if (/(Enhanced|Premium|Natural|Online|Neural)/i.test(v.name)) score += 45;
+    // Prioritas iOS (Damayanti) & Android/Desktop (Google Bahasa Indonesia, Gadis, Ardi)
+    if (/(Damayanti|Google\s*Bahasa\s*Indonesia|Gadis|Ardi|Indonesian)/i.test(v.name)) score += 35;
+    if (!v.localService) score += 8;
     return score;
   }
 
@@ -38,20 +73,29 @@ window.KAIGO_AUDIO = (() => {
     if (!("speechSynthesis" in window)) return [];
     const all = window.speechSynthesis.getVoices() || [];
     availableJpVoices = all
-      .filter((v) => /^ja/i.test(v.lang) || /(Japanese|日本語|Kyoko|Otoya|Nanami|Haruka)/i.test(v.name))
+      .filter((v) => /^ja/i.test(v.lang) || /(Japanese|日本語|Kyoko|O-?Ren|Otoya|Nanami|Haruka)/i.test(v.name))
       .sort((a, b) => scoreJapaneseVoice(b) - scoreJapaneseVoice(a));
 
-    const savedURI = window.KAIGO_DB?.getSettings()?.preferredVoiceURI;
-    if (savedURI) {
-      selectedJpVoice = availableJpVoices.find((v) => v.voiceURI === savedURI) || availableJpVoices[0] || null;
+    availableIdVoices = all
+      .filter((v) => /^id/i.test(v.lang) || /(Indonesian|Bahasa Indonesia|Damayanti|Gadis|Ardi)/i.test(v.name))
+      .sort((a, b) => scoreIndonesianVoice(b) - scoreIndonesianVoice(a));
+
+    const savedSettings = window.KAIGO_DB?.getSettings() || {};
+    if (savedSettings.preferredVoiceURI) {
+      selectedJpVoice = availableJpVoices.find((v) => v.voiceURI === savedSettings.preferredVoiceURI) || availableJpVoices[0] || null;
     } else {
       selectedJpVoice = availableJpVoices[0] || null;
+    }
+    if (savedSettings.preferredIdVoiceURI) {
+      selectedIdVoice = availableIdVoices.find((v) => v.voiceURI === savedSettings.preferredIdVoiceURI) || availableIdVoices[0] || null;
+    } else {
+      selectedIdVoice = availableIdVoices[0] || null;
     }
     return availableJpVoices;
   }
 
   function init() {
-    const savedRate = Number(window.KAIGO_DB?.getSettings()?.speechRate || 1.0);
+    const savedRate = Number(window.KAIGO_DB?.getSettings()?.speechRate || 0.92);
     if (savedRate >= 0.5 && savedRate <= 1.3) globalRate = savedRate;
 
     if ("speechSynthesis" in window) {
@@ -61,8 +105,9 @@ window.KAIGO_AUDIO = (() => {
       } else if (typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
         window.speechSynthesis.onvoiceschanged = refreshVoices;
       }
-      // iOS Safari lazy-load trigger
+      // iOS Safari & Chrome Android lazy-load trigger
       setTimeout(refreshVoices, 300);
+      setTimeout(refreshVoices, 1000);
     }
   }
 
@@ -82,9 +127,27 @@ window.KAIGO_AUDIO = (() => {
     refreshVoices();
   }
 
+  function setPreferredIdVoice(voiceURI) {
+    window.KAIGO_DB?.saveSettings({ preferredIdVoiceURI: voiceURI });
+    refreshVoices();
+  }
+
   function getJapaneseVoices() {
     if (!availableJpVoices.length) refreshVoices();
     return availableJpVoices;
+  }
+
+  function getIndonesianVoices() {
+    if (!availableIdVoices.length) refreshVoices();
+    return availableIdVoices;
+  }
+
+  function testVoice(lang = "ja-JP") {
+    refreshVoices();
+    if (lang.startsWith("id")) {
+      return speak("Halo, ini adalah tes suara Bahasa Indonesia di perangkat Anda.", 0.95, "id-ID");
+    }
+    return speak("おはようございます。今日も一緒に頑張りましょう。", 0.92, "ja-JP");
   }
 
   function stop() {
@@ -115,12 +178,15 @@ window.KAIGO_AUDIO = (() => {
       if (typeof onEnd === "function") onEnd();
       return false;
     }
-    const clean = stripRubyAndTags(text);
-    if (!clean) return false;
+    const clean = sanitizeForSpeech(text, lang);
+    if (!clean) {
+      if (typeof onEnd === "function") onEnd();
+      return false;
+    }
 
     const wasSpeaking = window.speechSynthesis.speaking || window.speechSynthesis.pending;
     stop();
-    if (!selectedJpVoice) refreshVoices();
+    if (!selectedJpVoice || !selectedIdVoice) refreshVoices();
 
     const doSpeak = () => {
       try { window.speechSynthesis.resume(); } catch (_) {}
@@ -131,6 +197,8 @@ window.KAIGO_AUDIO = (() => {
 
       if (lang.startsWith("ja") && selectedJpVoice) {
         utter.voice = selectedJpVoice;
+      } else if (lang.startsWith("id") && selectedIdVoice) {
+        utter.voice = selectedIdVoice;
       }
 
       if (typeof onEnd === "function") {
@@ -340,8 +408,12 @@ window.KAIGO_AUDIO = (() => {
   return {
     init,
     stripRubyAndTags,
+    sanitizeForSpeech,
     getJapaneseVoices,
+    getIndonesianVoices,
     setPreferredVoice,
+    setPreferredIdVoice,
+    testVoice,
     setRate,
     getRate,
     speak,

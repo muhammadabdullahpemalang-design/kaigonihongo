@@ -97,11 +97,11 @@ window.KAIGO_AI = (() => {
   }
 
   const PREFERRED_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-flash-latest",
     "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
+    "gemini-2.5-flash",
     "gemini-2.0-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-flash-latest",
     "gemini-1.5-flash"
   ];
 
@@ -177,10 +177,11 @@ window.KAIGO_AI = (() => {
     return { ok: true, status: 200, raw: "", message: "", models: sorted };
   }
 
-  async function callGeminiJSON(promptText, temperature = 0.4) {
+  async function callGeminiJSON(promptText, temperature = 0.4, opts = {}) {
     const settings = window.KAIGO_DB?.getSettings() || {};
     const apiKey = (settings.geminiApiKey || "").trim();
-    const preferred = (settings.geminiModel || "gemini-2.5-flash").trim();
+    const preferred = (settings.geminiModel || "gemini-2.5-flash-lite").trim();
+    const { maxOutputTokens = null, timeoutMs = 20000, fastMode = false } = opts;
 
     if (!apiKey) throw new Error("NO_API_KEY");
 
@@ -190,17 +191,22 @@ window.KAIGO_AI = (() => {
       for (const model of models) {
         try {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+          const genCfg = {
+            temperature,
+            responseMimeType: "application/json"
+          };
+          if (maxOutputTokens) genCfg.maxOutputTokens = maxOutputTokens;
+          if (fastMode && /2\.5/.test(model)) {
+            genCfg.thinkingConfig = { thinkingBudget: 0 };
+          }
           const res = await fetchWithTimeout(url, {
             method: "POST",
             headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
             body: JSON.stringify({
               contents: [{ role: "user", parts: [{ text: promptText }] }],
-              generationConfig: {
-                temperature,
-                responseMimeType: "application/json"
-              }
+              generationConfig: genCfg
             })
-          }, 25000);
+          }, timeoutMs);
 
           if (!res.ok) {
             const errTxt = await res.text().catch(() => "");
@@ -730,33 +736,26 @@ Kembalikan HANYA objek JSON valid dengan skema persis berikut:
     }
 
     const recent = history
-      .slice(-6)
+      .slice(-4)
       .map((m) => `${m.sender === "user" ? "User" : persona.name}: ${m.plain}`)
       .join("\n");
 
     const corrRule =
       correctionStyle === "strict"
-        ? "Periksa dengan KETAT setiap kesalahan partikel, konjugasi kata kerja, dan ketepatan Keigo/Koe-kake Kaigo pengguna. Berikan versi perbaikan paling tepat dalam bahasa Jepang."
-        : "Berikan apresiasi dulu dan 1 koreksi halus yang paling penting saja agar rasa percaya diri berbicara pengguna tetap terjaga.";
+        ? "Koreksi ketat partikel/keigo."
+        : "Apresiasi + 1 saran singkat.";
 
     const prompt = `${persona.systemPrompt}
-Gaya koreksi yang diminta: ${corrRule}
-Riwayat percakapan singkat:
+ATURAN BILINGUAL: Pahami Bahasa Indonesia, Jepang, atau campuran keduanya. Jika User bicara/ketik Bahasa Indonesia, tanggapi natural + beri padanan Jepangnya yang sopan.
+Jawab SANGAT SINGKAT (1-2 kalimat saja) agar respons cepat seperti telepon asli. Koreksi: ${corrRule}
+Riwayat:
 ${recent}
-Ucapan terbaru User: "${userText}"
-
-Balas dalam karakter Anda, sekaligus berikan koreksi halus terhadap tata bahasa/keigo User dalam Bahasa Indonesia.
-Kembalikan HANYA JSON valid:
-{
-  "kanji_plain": "Balasan Anda dalam bahasa Jepang natural",
-  "kanji_ruby": "Balasan yang sama lengkap dengan tag HTML <ruby>漢字<rt>かんじ</rt></ruby> pada setiap Kanji",
-  "romaji": "Romaji balasan Anda",
-  "arti_id": "Terjemahan Bahasa Indonesia balasan Anda",
-  "correction_note": "Apresiasi & koreksi halus atas kalimat User (atau saran kalimat yang lebih natural/sopan dalam konteks Jepang)"
-}`;
+User: "${userText}"
+JSON wajib:
+{"kanji_plain":"balasan Jepang singkat","kanji_ruby":"balasan Jepang dengan <ruby>漢字<rt>かんじ</rt></ruby>","romaji":"romaji","arti_id":"terjemahan Indonesia","correction_note":"koreksi/saran singkat Bahasa Indonesia"}`;
 
     try {
-      const res = await callGeminiJSON(prompt, 0.55);
+      const res = await callGeminiJSON(prompt, 0.5, { maxOutputTokens: 260, timeoutMs: 12000, fastMode: true });
       return { source: "gemini_ai", ...res };
     } catch (_) {
       return { source: "offline", ...offlineRoleplayReply(personaKey, userText) };
