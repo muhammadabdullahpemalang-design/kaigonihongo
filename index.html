@@ -444,6 +444,9 @@
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pilih 1 dari 4 persona Jepang. Bicara via mikrofon atau ketik, lalu dapatkan balasan suara natural + koreksi halus!</p>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button id="btn-start-live-call" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow flex items-center gap-1.5 animate-pulse">
+                  <span>📞</span> Telepon Live AI
+                </button>
                 <select id="voice-correction-mode" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold border border-slate-200 dark:border-slate-700" title="Gaya Koreksi AI Mentor">
                   <option value="gentle">😊 Koreksi Halus</option>
                   <option value="strict">🎯 Koreksi Ketat (Keigo)</option>
@@ -1021,7 +1024,11 @@
           <label class="font-bold text-xs block mb-1">Pilihan Suara Jepang (Web Speech API)</label>
           <select id="set-voice-uri" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"></select>
         </div>
-        <button id="btn-save-settings" type="button" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold shadow">💾 Simpan Pengaturan</button>
+        <div class="flex gap-2">
+          <button id="btn-test-ai" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow">🔍 Uji Koneksi AI</button>
+          <button id="btn-save-settings" type="button" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold shadow">💾 Simpan Pengaturan</button>
+        </div>
+        <div id="set-test-status" class="hidden p-3 rounded-xl text-xs font-bold leading-relaxed"></div>
       </div>
     </div>
   </div>
@@ -1077,12 +1084,67 @@
         <button id="btn-close-ai-help" type="button" class="w-7 h-7 rounded-lg bg-white/15 font-bold text-xs">✕</button>
       </div>
       <div class="p-4 space-y-3 text-xs sm:text-sm">
+        <label class="flex items-center gap-2 text-xs font-bold text-teal-700 dark:text-teal-300 cursor-pointer">
+          <input id="chk-ai-web-search" type="checkbox" checked class="rounded accent-teal-600 w-4 h-4" />
+          <span>🌍 Tersambung ke Internet Live (Google Search Grounding)</span>
+        </label>
         <div id="ai-help-output" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 leading-relaxed whitespace-pre-line max-h-60 overflow-y-auto"></div>
+        <div id="ai-help-sources" class="hidden flex flex-wrap gap-1.5"></div>
         <form id="form-ai-help" class="flex gap-2">
-          <input id="ai-help-input" type="text" placeholder="Tanya cara pakai atau arti kata Jepang..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs" />
+          <input id="ai-help-input" type="text" placeholder="Tanya apa saja (materi, kurs Yen, info G to G, dll)..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs" />
           <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">Tanya</button>
         </form>
       </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 5: LAYAR TELEPON REAL-TIME LIVE DENGAN AI (HANDS-FREE)
+       ========================================================= -->
+  <div id="modal-live-call" class="hidden fixed inset-0 z-[70] bg-gradient-to-b from-slate-900 via-teal-950 to-slate-950 text-white flex flex-col justify-between p-6 pt-safe pb-safe">
+    <div class="flex items-center justify-between text-xs opacity-80">
+      <span class="flex items-center gap-1.5 font-bold">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        TELEPON LIVE AI • HANDS-FREE
+      </span>
+      <span id="call-timer" class="font-mono font-bold text-sm">00:00</span>
+    </div>
+
+    <div class="my-auto text-center space-y-5 max-w-md mx-auto w-full">
+      <div class="relative inline-flex items-center justify-center">
+        <div id="call-ring" class="absolute w-32 h-32 rounded-full border-4 border-teal-400/40 animate-ping"></div>
+        <div id="call-avatar" class="relative w-28 h-28 rounded-full bg-white/10 backdrop-blur border-2 border-teal-300/60 flex items-center justify-center text-6xl shadow-2xl">
+          👵
+        </div>
+      </div>
+
+      <div>
+        <h3 id="call-persona-name" class="text-2xl font-extrabold">佐藤 ハナ (Sato-san)</h3>
+        <div id="call-status-text" class="text-sm font-bold text-teal-300 mt-1">Menghubungkan panggilan...</div>
+      </div>
+
+      <!-- Live Subtitles Box -->
+      <div class="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-left space-y-1.5 min-h-[115px] max-h-56 overflow-y-auto">
+        <div id="call-sub-speaker" class="text-[10px] uppercase tracking-wider font-extrabold text-teal-200">AI Subtitle</div>
+        <div id="call-sub-jp" class="font-jp font-bold text-base sm:text-lg leading-relaxed"></div>
+        <div id="call-sub-id" class="text-xs text-slate-200/90"></div>
+        <div id="call-sub-corr" class="hidden text-[11px] text-amber-200 pt-1 border-t border-white/10"></div>
+      </div>
+
+      <!-- Post-Call Evaluation Summary -->
+      <div id="call-summary-box" class="hidden p-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-left text-xs space-y-1.5"></div>
+    </div>
+
+    <div class="flex items-center justify-center gap-5 pb-2">
+      <button id="btn-call-mute" type="button" class="w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex flex-col items-center justify-center text-lg transition" title="Bisukan / Aktifkan Mikrofon">
+        <span id="call-mute-icon">🎙️</span>
+      </button>
+      <button id="btn-call-end" type="button" class="px-7 h-14 rounded-full bg-rose-600 hover:bg-rose-500 font-extrabold text-sm shadow-2xl flex items-center gap-2 transition">
+        <span>📵</span> Akhiri Telepon
+      </button>
+      <button id="btn-call-repeat" type="button" class="w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex flex-col items-center justify-center text-lg transition" title="Ulangi Ucapan Terakhir AI">
+        🔊
+      </button>
     </div>
   </div>
 

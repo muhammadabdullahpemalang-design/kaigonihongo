@@ -77,35 +77,155 @@ window.KAIGO_AI = (() => {
     return hasApiKey() && navigator.onLine !== false;
   }
 
+  function extractJSON(rawText) {
+    const cleaned = String(rawText || "").replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```\s*$/i, "").trim();
+    try {
+      return JSON.parse(cleaned);
+    } catch (_) {
+      const firstBrace = cleaned.indexOf("{");
+      const lastBrace = cleaned.lastIndexOf("}");
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+      }
+      const firstArr = cleaned.indexOf("[");
+      const lastArr = cleaned.lastIndexOf("]");
+      if (firstArr !== -1 && lastArr > firstArr) {
+        return JSON.parse(cleaned.slice(firstArr, lastArr + 1));
+      }
+      throw new Error("INVALID_JSON_FROM_AI");
+    }
+  }
+
+  function getModelCandidates(preferred) {
+    return [...new Set([preferred || "gemini-2.5-flash", "gemini-2.5-flash", "gemini-2.0-flash"])];
+  }
+
   async function callGeminiJSON(promptText, temperature = 0.4) {
     const settings = window.KAIGO_DB?.getSettings() || {};
     const apiKey = (settings.geminiApiKey || "").trim();
-    const model = (settings.geminiModel || "gemini-2.5-flash").trim();
+    const candidates = getModelCandidates((settings.geminiModel || "gemini-2.5-flash").trim());
 
     if (!apiKey) throw new Error("NO_API_KEY");
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: promptText }] }],
-        generationConfig: {
-          temperature,
-          responseMimeType: "application/json"
-        }
-      })
-    });
+    let lastErr = null;
+    for (const model of candidates) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: promptText }] }],
+            generationConfig: {
+              temperature,
+              responseMimeType: "application/json"
+            }
+          })
+        });
 
-    if (!res.ok) {
-      const errTxt = await res.text().catch(() => "");
-      throw new Error(`GEMINI_HTTP_${res.status}: ${errTxt.slice(0, 120)}`);
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => "");
+          lastErr = new Error(`HTTP ${res.status} (${model}): ${errTxt.slice(0, 140)}`);
+          // Do not retry other models on invalid API key (400/403 key error)
+          if (res.status === 400 && /API_KEY_INVALID|invalid/i.test(errTxt)) throw lastErr;
+          continue;
+        }
+
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        return extractJSON(rawText);
+      } catch (err) {
+        lastErr = err;
+        if (/API_KEY_INVALID/i.test(err.message)) throw err;
+      }
+    }
+    throw lastErr || new Error("GEMINI_UNAVAILABLE");
+  }
+
+  async function testConnection(overrideKey = null, overrideModel = null) {
+    const settings = window.KAIGO_DB?.getSettings() || {};
+    const apiKey = String(overrideKey !== null ? overrideKey : settings.geminiApiKey || "").trim();
+    const preferred = String(overrideModel !== null ? overrideModel : settings.geminiModel || "gemini-2.5-flash").trim();
+
+    if (!apiKey) {
+      return { ok: false, message: "Masukkan Gemini API Key terlebih dahulu (dapatkan gratis di aistudio.google.com/apikey)." };
+    }
+    if (navigator.onLine === false) {
+      return { ok: false, message: "Perangkat sedang offline. Sambungkan internet untuk menguji koneksi AI." };
     }
 
-    const data = await res.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-    return JSON.parse(cleaned);
+    for (const model of getModelCandidates(preferred)) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: "Balas singkat: OK" }] }],
+            generationConfig: { maxOutputTokens: 16 }
+          })
+        });
+        if (res.ok) {
+          return { ok: true, model, message: `Terhubung ke Gemini (${model})! Semua fitur AI & Telepon Live siap digunakan.` };
+        }
+        const errTxt = await res.text().catch(() => "");
+        if (res.status === 400 && /API_KEY_INVALID/i.test(errTxt)) {
+          return { ok: false, message: "API Key tidak valid. Pastikan salin kunci lengkap dari Google AI Studio." };
+        }
+        if (res.status === 429) {
+          return { ok: false, message: "Kuota API Key sementara penuh (HTTP 429). Tunggu 1 menit lalu coba lagi." };
+        }
+      } catch (err) {
+        return { ok: false, message: `Gagal terhubung ke server Google Gemini: ${err.message}` };
+      }
+    }
+    return { ok: false, message: "Tidak ada model Gemini yang merespons untuk API Key ini." };
+  }
+
+  async function askWebGrounded(question) {
+    const settings = window.KAIGO_DB?.getSettings() || {};
+    const apiKey = (settings.geminiApiKey || "").trim();
+    if (!apiKey || navigator.onLine === false) {
+      return {
+        ok: false,
+        text: "Fitur **Tanya Internet Live (Google Search)** memerlukan koneksi internet dan **Gemini API Key** di menu ⚙️ Pengaturan.",
+        sources: []
+      };
+    }
+
+    const prompt = `Anda adalah Asisten Internet & Mentor Bahasa Jepang G to G Careworker. Jawab pertanyaan pengguna dengan akurat, ringkas, dalam Bahasa Indonesia (dan sertakan istilah Jepang jika relevan): "${question}"`;
+    for (const model of getModelCandidates(settings.geminiModel)) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            tools: [{ google_search: {} }],
+            generationConfig: { temperature: 0.3 }
+          })
+        });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const cand = data?.candidates?.[0];
+        const text = cand?.content?.parts?.map((p) => p.text || "").join("\n").trim() || "";
+        const chunks = cand?.groundingMetadata?.groundingChunks || [];
+        const sources = chunks
+          .filter((c) => c.web?.uri)
+          .map((c) => ({ title: c.web.title || c.web.uri, uri: c.web.uri }))
+          .slice(0, 4);
+        if (text) return { ok: true, text, sources, model };
+      } catch (_) {}
+    }
+
+    // Fallback: normal Gemini answer without search tool if grounding unavailable on tier
+    try {
+      const plain = await callGeminiJSON(`Jawab ringkas dalam Bahasa Indonesia pertanyaan berikut: "${question}". Kembalikan JSON: {"reply": "jawaban"}`, 0.3);
+      return { ok: true, text: plain.reply || "", sources: [], model: "gemini" };
+    } catch (e) {
+      return { ok: false, text: `Gagal terhubung ke AI: ${e.message}`, sources: [] };
+    }
   }
 
   // =========================================================================
@@ -732,6 +852,8 @@ Jawablah dengan ringkas, ramah, jelas, dan berikan contoh bahasa Jepang (Kanji +
     PERSONAS,
     hasApiKey,
     isOnlineReady,
+    testConnection,
+    askWebGrounded,
     translateSmart,
     chatRoleplay,
     generateFlashcards,

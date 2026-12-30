@@ -841,6 +841,182 @@ window.KAIGO_APP = (() => {
         }
       });
 
+      // === v6.5: REAL-TIME HANDS-FREE AI PHONE CALL ENGINE ===
+      let callActive = false;
+      let callMuted = false;
+      let callTimerId = null;
+      let callSecs = 0;
+      let callTurns = 0;
+      let lastAIPhrase = "";
+      let callCorrections = [];
+
+      function playCallBeep(freq = 660, duration = 0.14) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ctx = new AC();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration + 0.02);
+        } catch (_) {}
+      }
+
+      function setCallUIStatus(status, ringPulse = false) {
+        const el = document.getElementById("call-status-text");
+        const ring = document.getElementById("call-ring");
+        if (el) el.textContent = status;
+        if (ring) ring.classList.toggle("animate-ping", ringPulse);
+      }
+
+      function listenNextCallTurn() {
+        if (!callActive || callMuted) return;
+        setCallUIStatus("🎙️ Giliran Anda — Mendengarkan...", true);
+        AUDIO.listen({
+          lang: "ja-JP",
+          onResult: async (transcript) => {
+            if (!callActive || !transcript.trim()) return;
+            callTurns++;
+            document.getElementById("call-sub-speaker").textContent = "Anda (Suara Terdeteksi)";
+            document.getElementById("call-sub-jp").textContent = transcript;
+            document.getElementById("call-sub-id").textContent = "";
+            document.getElementById("call-sub-corr").classList.add("hidden");
+            setCallUIStatus("🤔 AI sedang berpikir...", false);
+
+            messages.push({ sender: "user", plain: transcript });
+            const reply = await AI.chatRoleplay(activePersona, transcript, messages, correctionMode);
+            if (!callActive) return;
+
+            lastAIPhrase = reply.kanji_plain;
+            if (reply.correction_note) callCorrections.push(reply.correction_note);
+
+            messages.push({
+              sender: "ai",
+              plain: reply.kanji_plain,
+              ruby: reply.kanji_ruby,
+              romaji: reply.romaji,
+              arti_id: reply.arti_id,
+              correction_note: reply.correction_note
+            });
+            await DB.saveAIChatHistory(activePersona, messages);
+            renderFeed();
+            awardXP(15, { badgeId: "bdg_voice_sensei" });
+
+            const p = AI.PERSONAS[activePersona];
+            document.getElementById("call-sub-speaker").textContent = `${p.avatar} ${p.name}`;
+            document.getElementById("call-sub-jp").innerHTML = reply.kanji_ruby || esc(reply.kanji_plain);
+            document.getElementById("call-sub-id").textContent = reply.arti_id || "";
+            if (reply.correction_note) {
+              const cEl = document.getElementById("call-sub-corr");
+              cEl.textContent = `💡 ${reply.correction_note}`;
+              cEl.classList.remove("hidden");
+            }
+
+            setCallUIStatus("🗣️ AI sedang berbicara...", true);
+            AUDIO.speak(reply.kanji_plain, p.rate, "ja-JP", () => {
+              if (callActive && !callMuted) {
+                setTimeout(listenNextCallTurn, 420);
+              }
+            });
+          },
+          onError: (msg) => {
+            if (!callActive) return;
+            setCallUIStatus(`⚠ ${msg.slice(0, 60)} — Tekan Mute/Unmute untuk lanjut`, false);
+          }
+        });
+      }
+
+      function startLiveCall() {
+        const p = AI.PERSONAS[activePersona];
+        callActive = true;
+        callMuted = false;
+        callSecs = 0;
+        callTurns = 0;
+        callCorrections = [];
+        lastAIPhrase = p.greeting_plain;
+
+        document.getElementById("call-avatar").textContent = p.avatar;
+        document.getElementById("call-persona-name").textContent = p.name;
+        document.getElementById("call-timer").textContent = "00:00";
+        document.getElementById("call-summary-box").classList.add("hidden");
+        document.getElementById("call-mute-icon").textContent = "🎙️";
+        document.getElementById("call-sub-speaker").textContent = `${p.avatar} ${p.name}`;
+        document.getElementById("call-sub-jp").innerHTML = p.greeting_ruby;
+        document.getElementById("call-sub-id").textContent = p.greeting_id;
+        document.getElementById("call-sub-corr").classList.add("hidden");
+        document.getElementById("modal-live-call").classList.remove("hidden");
+
+        playCallBeep(587, 0.16);
+        setTimeout(() => playCallBeep(880, 0.22), 180);
+
+        callTimerId = setInterval(() => {
+          callSecs++;
+          const mm = String(Math.floor(callSecs / 60)).padStart(2, "0");
+          const ss = String(callSecs % 60).padStart(2, "0");
+          document.getElementById("call-timer").textContent = `${mm}:${ss}`;
+        }, 1000);
+
+        setCallUIStatus(AI.isOnlineReady() ? "🟢 Terhubung ke Gemini AI Live..." : "🟡 Terhubung (Mode Offline Smart)...", true);
+        AUDIO.speak(p.greeting_plain, p.rate, "ja-JP", () => {
+          if (callActive && !callMuted) setTimeout(listenNextCallTurn, 420);
+        });
+      }
+
+      function endLiveCall() {
+        if (!callActive) {
+          document.getElementById("modal-live-call")?.classList.add("hidden");
+          return;
+        }
+        callActive = false;
+        AUDIO.stop();
+        if (callTimerId) {
+          clearInterval(callTimerId);
+          callTimerId = null;
+        }
+        playCallBeep(392, 0.2);
+
+        const sum = document.getElementById("call-summary-box");
+        if (callTurns > 0 && sum) {
+          sum.innerHTML = `
+            <div class="font-extrabold text-emerald-200">📋 Ringkasan Telepon (${document.getElementById("call-timer").textContent} • ${callTurns} giliran bicara)</div>
+            <div>${callCorrections.length ? `Catatan terakhir: ${esc(callCorrections[callCorrections.length - 1])}` : "Percakapan selesai dengan baik!"}</div>
+          `;
+          sum.classList.remove("hidden");
+          setCallUIStatus("Panggilan selesai — Tekan Akhiri untuk tutup", false);
+          setTimeout(() => {
+            if (!callActive) document.getElementById("modal-live-call")?.classList.add("hidden");
+          }, 3200);
+        } else {
+          document.getElementById("modal-live-call")?.classList.add("hidden");
+        }
+      }
+
+      document.getElementById("btn-start-live-call")?.addEventListener("click", startLiveCall);
+      document.getElementById("btn-call-end")?.addEventListener("click", endLiveCall);
+      document.getElementById("btn-call-mute")?.addEventListener("click", () => {
+        callMuted = !callMuted;
+        document.getElementById("call-mute-icon").textContent = callMuted ? "🔇" : "🎙️";
+        if (callMuted) {
+          AUDIO.stop();
+          setCallUIStatus("🔇 Mikrofon dibisukan", false);
+        } else {
+          listenNextCallTurn();
+        }
+      });
+      document.getElementById("btn-call-repeat")?.addEventListener("click", () => {
+        if (!lastAIPhrase) return;
+        const p = AI.PERSONAS[activePersona];
+        setCallUIStatus("🗣️ Mengulangi ucapan AI...", true);
+        AUDIO.speak(lastAIPhrase, p.rate, "ja-JP", () => {
+          if (callActive && !callMuted) setTimeout(listenNextCallTurn, 420);
+        });
+      });
+
       render();
     }
 
@@ -2017,6 +2193,20 @@ window.KAIGO_APP = (() => {
     document.getElementById("set-rate")?.addEventListener("input", (e) => {
       document.getElementById("set-rate-lbl").textContent = `${e.target.value}x`;
     });
+    document.getElementById("btn-test-ai")?.addEventListener("click", async () => {
+      const box = document.getElementById("set-test-status");
+      const key = document.getElementById("set-gemini-key").value.trim();
+      const model = document.getElementById("set-gemini-model").value;
+      box.classList.remove("hidden");
+      box.className = "p-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800";
+      box.textContent = "⏳ Menghubungi server Google Gemini...";
+      const res = await AI.testConnection(key, model);
+      box.className = res.ok
+        ? "p-3 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+        : "p-3 rounded-xl text-xs font-bold bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-300";
+      box.textContent = res.ok ? `✅ ${res.message}` : `❌ ${res.message}`;
+    });
+
     document.getElementById("btn-save-settings")?.addEventListener("click", () => {
       const rate = Number(document.getElementById("set-rate").value || 1.0);
       DB.saveSettings({
@@ -2074,10 +2264,24 @@ window.KAIGO_APP = (() => {
       e.preventDefault();
       const inp = document.getElementById("ai-help-input");
       const out = document.getElementById("ai-help-output");
+      const srcBox = document.getElementById("ai-help-sources");
+      const useWeb = Boolean(document.getElementById("chk-ai-web-search")?.checked);
       const q = inp.value.trim();
       if (!q) return;
-      out.textContent = "⏳ Menyiapkan penjelasan...";
-      out.textContent = await AI.askContextAssistant(DB.getState().activeTab, q);
+      out.textContent = useWeb ? "🌍 Mencari di internet via Gemini Google Search..." : "⏳ Menyiapkan penjelasan...";
+      srcBox.classList.add("hidden");
+      srcBox.innerHTML = "";
+
+      if (useWeb && AI.isOnlineReady()) {
+        const res = await AI.askWebGrounded(q);
+        out.textContent = res.text;
+        if (res.sources && res.sources.length > 0) {
+          srcBox.classList.remove("hidden");
+          srcBox.innerHTML = res.sources.map((s) => `<a href="${esc(s.uri)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-[10px] font-bold hover:underline">🔗 ${esc(s.title.slice(0, 32))}</a>`).join("");
+        }
+      } else {
+        out.textContent = await AI.askContextAssistant(DB.getState().activeTab, q);
+      }
       inp.value = "";
     });
 
