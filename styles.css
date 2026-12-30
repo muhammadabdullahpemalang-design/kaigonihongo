@@ -4,8 +4,44 @@
    ========================================================================== */
 
 :root {
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-jp: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
+
+  /* V5.0 Design Tokens — Light Mode (Clean Japanese Matcha-Slate / Washi Paper) */
+  --bg-app: #F5F5F2;
+  --bg-surface: #FFFFFF;
+  --bg-surface-2: #EFEFEB;
+  --border-subtle: 1px solid rgba(15, 23, 42, 0.08);
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --text-muted: #9CA3AF;
+  --accent: #0F766E;
+  --accent-hover: #115E59;
+  --accent-soft: rgba(15, 118, 110, 0.10);
+
+  /* Semantic SRS Colors */
+  --srs-again: #EF4444;
+  --srs-again-soft: rgba(239, 68, 68, 0.12);
+  --srs-hard: #F59E0B;
+  --srs-hard-soft: rgba(245, 158, 11, 0.12);
+  --srs-good: #3B82F6;
+  --srs-good-soft: rgba(59, 130, 246, 0.12);
+  --srs-easy: #10B981;
+  --srs-easy-soft: rgba(16, 185, 129, 0.12);
+}
+
+.dark,
+[data-theme="dark"] {
+  --bg-app: #0B0E14;
+  --bg-surface: #131823;
+  --bg-surface-2: #1C2333;
+  --border-subtle: 1px solid rgba(255, 255, 255, 0.08);
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #64748B;
+  --accent: #14B8A6;
+  --accent-hover: #0D9488;
+  --accent-soft: rgba(20, 184, 166, 0.14);
 }
 
 html {
@@ -15,13 +51,86 @@ html {
 }
 
 body {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
   overscroll-behavior-y: none;
   overflow-x: hidden;
 }
 
 .font-jp {
   font-family: var(--font-jp);
+  font-feature-settings: "palt";
+  line-height: 1.7;
   letter-spacing: 0.02em;
+}
+
+.tap-press {
+  transition: transform 100ms ease, background-color 150ms ease;
+}
+.tap-press:active {
+  transform: scale(0.97);
+}
+
+/* V5.0 Floating Glass Bottom Navigation (Mobile < 1024px) */
+.v5-floating-nav {
+  position: fixed;
+  bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  left: 12px;
+  right: 12px;
+  height: 62px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: var(--border-subtle);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+  z-index: 35;
+}
+
+.dark .v5-floating-nav {
+  background: rgba(19, 24, 35, 0.90);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+}
+
+.v5-floating-nav .nav-btn.active {
+  color: var(--accent) !important;
+  font-weight: 700;
+}
+
+.v5-floating-nav .nav-btn.active::after {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--accent);
+  margin-top: 2px;
+}
+
+.v5-center-fab {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -18px;
+  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.42);
+  border: 3px solid var(--bg-surface);
+}
+
+/* Override surface tokens across v4 cards */
+.v4-card {
+  background: var(--bg-surface);
+  border: var(--border-subtle);
+  border-radius: 18px;
+}
+
+.dark .v4-card {
+  background: var(--bg-surface);
+  border: var(--border-subtle);
 }
 
 /* ==========================================================================
@@ -112,8 +221,9 @@ button:active,
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Override body legacy classes to respect V5.0 tokens */
 .main-bottom-pad {
-  padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 1024px) {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <title>KaigoNihongo v4 — World-Class PWA G to G Jepang Careworker & AI Sensei</title>
+  <title>KaigoNihongo V5.0 — World-Class PWA G to G Jepang Careworker & AI Sensei</title>
   <meta name="description" content="PWA gratis & universal untuk belajar Bahasa Jepang N5–N3, Nihongo Kaigo, Moushiokuri, AI Smart Translator, dan Live Voice Roleplay jalur G to G Jepang (Kaigofukushishi)." />
 
   <!-- Universal PWA Meta (Android, iPhone/iPad Safari, Windows, macOS, Chromebook) -->
@@ -17,10 +17,10 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
 
-  <!-- Google Fonts: Inter + Noto Sans JP -->
+  <!-- Google Fonts: Plus Jakarta Sans + Inter + Noto Sans JP -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -44,9 +44,9 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="styles.css?v=8.0" />
+  <link rel="stylesheet" href="styles.css?v=9.0" />
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-teal-500/30">
+<body class="min-h-screen transition-colors duration-200 selection:bg-teal-500/30">
 
   <!-- Toast Stack -->
   <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
@@ -75,7 +75,7 @@
         <div class="flex items-center gap-3">
           <img src="icon.svg" alt="Logo" class="w-10 h-10 rounded-xl shadow-md" />
           <div>
-            <h1 class="font-extrabold text-base tracking-tight leading-none">KaigoNihongo <span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-400">v4</span></h1>
+            <h1 class="font-extrabold text-base tracking-tight leading-none">KaigoNihongo <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-teal-500/15 text-teal-600 dark:text-teal-400 font-bold">V5.0</span></h1>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">G to G Careworker & AI</p>
           </div>
         </div>
@@ -191,27 +191,24 @@
          ========================================== -->
     <div class="flex-1 lg:pl-72 flex flex-col min-w-0">
 
-      <!-- MOBILE & TABLET HEADER -->
-      <header class="lg:hidden sticky top-0 z-20 pt-safe glass border-b border-slate-200/80 dark:border-slate-800/80">
-        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <!-- V5.0 MOBILE HEADER (56px sticky, frosted blur) -->
+      <header class="lg:hidden sticky top-0 z-20 pt-safe border-b border-slate-200/70 dark:border-slate-800/70" style="background:color-mix(in srgb, var(--bg-app) 86%, transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);">
+        <div class="px-4 h-14 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <img src="icon.svg" alt="Logo" class="w-8 h-8 rounded-lg shrink-0" />
-            <div class="min-w-0">
-              <h1 class="font-extrabold text-sm leading-none truncate">KaigoNihongo <span class="text-[10px] text-teal-600 dark:text-teal-400">v4</span></h1>
-              <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5"><span class="level-title">Pemula Kana</span> • <span class="xp-val">0</span>XP</p>
-            </div>
+            <h1 class="font-extrabold text-[17px] tracking-tight leading-none truncate">KaigoNihongo</h1>
+            <span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-teal-500/15 text-teal-700 dark:text-teal-300 shrink-0">V5</span>
           </div>
 
-          <div class="flex items-center gap-1 shrink-0">
-            <button id="btn-mobile-quick-tr" type="button" class="px-2 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-extrabold" title="AI Translator">🌐</button>
-            <button id="btn-mobile-quick-voice" type="button" class="px-2 py-1.5 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-extrabold" title="AI Voice Roleplay">🎙️</button>
-            <button id="btn-open-profile-mobile" type="button" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold" title="Profil & Peringkat">
-              <span class="active-profile-avatar">🧑‍⚕️</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-open-profile-mobile" type="button" class="tap-press px-2.5 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-1 border border-teal-500/20" style="background:var(--accent-soft);color:var(--accent);" title="Streak & Profil">
+              <span>🔥</span><span class="streak-val tabular-nums">0</span>
             </button>
-            <button id="btn-open-settings-mobile" type="button" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs" title="Pengaturan API & Suara">⚙️</button>
-            <button id="btn-theme-mobile" type="button" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs" title="Dark/Light Mode">
+            <button id="btn-theme-mobile" type="button" class="tap-press w-9 h-9 rounded-full flex items-center justify-center text-sm border border-slate-200/70 dark:border-slate-700/70" style="background:var(--bg-surface);" title="Dark/Light Mode">
               <span class="theme-icon">☀️</span>
             </button>
+            <button id="btn-open-settings-mobile" type="button" class="tap-press w-9 h-9 rounded-full flex items-center justify-center text-sm border border-slate-200/70 dark:border-slate-700/70" style="background:var(--bg-surface);" title="Pengaturan API & Suara">⚙️</button>
+            <button id="btn-mobile-quick-tr" type="button" class="hidden" aria-hidden="true">🌐</button>
+            <button id="btn-mobile-quick-voice" type="button" class="hidden" aria-hidden="true">🎙️</button>
           </div>
         </div>
       </header>
@@ -1032,23 +1029,23 @@
   <!-- ==========================================
        MOBILE BOTTOM NAVIGATION (iPhone / Android Safe Area)
        ========================================== -->
-  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass border-t border-slate-200/80 dark:border-slate-800/80 pb-safe" aria-label="Navigasi Bawah">
-    <div class="grid grid-cols-5 h-16">
-      <button type="button" data-tab="dashboard" class="nav-btn active flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-        <span class="text-lg leading-none">📊</span><span>Home</span>
+  <nav class="lg:hidden v5-floating-nav" aria-label="Navigasi Bawah">
+    <div class="grid grid-cols-5 h-full items-center px-1">
+      <button type="button" data-tab="dashboard" class="nav-btn active tap-press flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium" style="color:var(--text-secondary);">
+        <span class="text-lg leading-none">🏠</span><span>Hari Ini</span>
       </button>
-      <button type="button" data-tab="translator" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-        <span class="text-lg leading-none">🌐</span><span>Translate</span>
+      <button type="button" data-tab="srs" class="nav-btn tap-press relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium" style="color:var(--text-secondary);">
+        <span class="text-lg leading-none">🗂️</span><span>Kartu</span>
+        <span class="srs-due-badge absolute top-1 right-2.5 px-1 min-w-[16px] h-[16px] flex items-center justify-center text-[9px] font-extrabold rounded-full bg-teal-600 text-white tabular-nums">0</span>
       </button>
-      <button type="button" data-tab="srs" class="nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-        <span class="text-lg leading-none">🗂️</span><span>SRS</span>
-        <span class="srs-due-badge absolute top-1.5 right-3 px-1 min-w-[16px] h-[16px] flex items-center justify-center text-[9px] font-extrabold rounded-full bg-teal-600 text-white">0</span>
+      <button type="button" data-tab="voice" class="nav-btn tap-press flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold" style="color:var(--text-secondary);" title="AI Chat / Voice Roleplay">
+        <span class="v5-center-fab text-lg leading-none">🎙️</span><span>AI Chat</span>
       </button>
-      <button type="button" data-tab="bunpou" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+      <button type="button" data-tab="translator" class="nav-btn tap-press flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium" style="color:var(--text-secondary);">
+        <span class="text-lg leading-none">🌐</span><span>Terjemah</span>
+      </button>
+      <button type="button" data-tab="bunpou" class="nav-btn tap-press flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium" style="color:var(--text-secondary);">
         <span class="text-lg leading-none">🩺</span><span>Kaigo</span>
-      </button>
-      <button type="button" data-tab="quiz" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-        <span class="text-lg leading-none">📝</span><span>Kuis</span>
       </button>
     </div>
   </nav>
@@ -1265,7 +1262,7 @@
   <script src="js/ai-engine.js?v=7.2"></script>
   <script src="js/translator.js?v=7.1"></script>
   <script src="js/medical-numbers.js"></script>
-  <script src="js/app.js?v=8.0"></script>
-  <script src="js/v4-engine.js?v=8.0"></script>
+  <script src="js/app.js?v=9.0"></script>
+  <script src="js/v4-engine.js?v=9.0"></script>
 </body>
 </html>
