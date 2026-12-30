@@ -2174,10 +2174,21 @@ window.KAIGO_APP = (() => {
   // =========================================================================
   function setupModals() {
     // 1. Settings Modal (BYOK Gemini API + Voice Selector)
+    const ensureModelOption = (sel, modelName) => {
+      if (!sel || !modelName) return;
+      if (![...sel.options].some((o) => o.value === modelName)) {
+        const opt = document.createElement("option");
+        opt.value = modelName;
+        opt.textContent = `${modelName} (Terdeteksi Otomatis)`;
+        sel.appendChild(opt);
+      }
+      sel.value = modelName;
+    };
+
     const openSettings = () => {
       const s = DB.getSettings();
       document.getElementById("set-gemini-key").value = s.geminiApiKey || "";
-      document.getElementById("set-gemini-model").value = s.geminiModel || "gemini-2.5-flash";
+      ensureModelOption(document.getElementById("set-gemini-model"), s.geminiModel || "gemini-2.5-flash");
       document.getElementById("set-rate").value = s.speechRate || 1.0;
       document.getElementById("set-rate-lbl").textContent = `${s.speechRate || 1.0}x`;
 
@@ -2196,15 +2207,21 @@ window.KAIGO_APP = (() => {
     document.getElementById("btn-test-ai")?.addEventListener("click", async () => {
       const box = document.getElementById("set-test-status");
       const key = document.getElementById("set-gemini-key").value.trim();
-      const model = document.getElementById("set-gemini-model").value;
+      const sel = document.getElementById("set-gemini-model");
+      const model = sel.value;
       box.classList.remove("hidden");
       box.className = "p-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800";
-      box.textContent = "⏳ Menghubungi server Google Gemini...";
+      box.textContent = "⏳ Mendeteksi model Gemini yang tersedia & menguji koneksi...";
       const res = await AI.testConnection(key, model);
       box.className = res.ok
         ? "p-3 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
         : "p-3 rounded-xl text-xs font-bold bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-300";
       box.textContent = res.ok ? `✅ ${res.message}` : `❌ ${res.message}`;
+      if (res.ok && res.model) {
+        ensureModelOption(sel, res.model);
+        DB.saveSettings({ geminiApiKey: key, geminiModel: res.model });
+        refreshGlobalHUD();
+      }
     });
 
     document.getElementById("btn-save-settings")?.addEventListener("click", () => {

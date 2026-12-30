@@ -96,50 +96,134 @@ window.KAIGO_AI = (() => {
     }
   }
 
-  function getModelCandidates(preferred) {
-    return [...new Set([preferred || "gemini-2.5-flash", "gemini-2.5-flash", "gemini-2.0-flash"])];
+  const PREFERRED_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-flash-latest",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-1.5-flash"
+  ];
+
+  function parseApiErrorMessage(errTxt) {
+    if (!errTxt) return "";
+    try {
+      const parsed = JSON.parse(errTxt);
+      if (parsed?.error?.message) return String(parsed.error.message);
+    } catch (_) {}
+    return String(errTxt).replace(/\s+/g, " ").trim().slice(0, 180);
+  }
+
+  function isKeyOrAuthError(status, errTxt) {
+    if (status === 401) return true;
+    if (status === 400 && /API_KEY_INVALID|API key not valid|invalid api key/i.test(errTxt)) return true;
+    if (status === 403 && /API_KEY|permission|disabled|referer|referrer|billing/i.test(errTxt)) return true;
+    return false;
+  }
+
+  function getModelCandidates(preferred, discovered = []) {
+    return [...new Set([preferred, ...PREFERRED_MODELS, ...discovered].filter(Boolean))];
+  }
+
+  async function discoverGenerateContentModels(apiKey) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, { method: "GET" });
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => "");
+      return {
+        ok: false,
+        status: res.status,
+        raw: errTxt,
+        message: parseApiErrorMessage(errTxt) || `HTTP ${res.status}`,
+        models: []
+      };
+    }
+
+    const data = await res.json();
+    const excludeRe = /embedding|imagen|veo|lyria|aqa|tts|audio|robotics|computer-use|learnlm/i;
+    const rawModels = (data?.models || [])
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+      .map((m) => String(m.name || "").replace(/^models\//, ""))
+      .filter((name) => name && /gemini/i.test(name) && !excludeRe.test(name));
+
+    const score = (name) => {
+      const idx = PREFERRED_MODELS.indexOf(name);
+      if (idx !== -1) return idx;
+      if (/flash-lite/i.test(name)) return 25;
+      if (/flash/i.test(name)) return 20;
+      if (/pro/i.test(name)) return 40;
+      return 60;
+    };
+
+    const sorted = [...new Set(rawModels)].sort((a, b) => score(a) - score(b));
+    return { ok: true, status: 200, raw: "", message: "", models: sorted };
   }
 
   async function callGeminiJSON(promptText, temperature = 0.4) {
     const settings = window.KAIGO_DB?.getSettings() || {};
     const apiKey = (settings.geminiApiKey || "").trim();
-    const candidates = getModelCandidates((settings.geminiModel || "gemini-2.5-flash").trim());
+    const preferred = (settings.geminiModel || "gemini-2.5-flash").trim();
 
     if (!apiKey) throw new Error("NO_API_KEY");
 
-    let lastErr = null;
-    for (const model of candidates) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: promptText }] }],
-            generationConfig: {
-              temperature,
-              responseMimeType: "application/json"
-            }
-          })
-        });
+    const attemptModels = async (models) => {
+      let lastErr = null;
+      let saw404 = false;
+      for (const model of models) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: promptText }] }],
+              generationConfig: {
+                temperature,
+                responseMimeType: "application/json"
+              }
+            })
+          });
 
-        if (!res.ok) {
-          const errTxt = await res.text().catch(() => "");
-          lastErr = new Error(`HTTP ${res.status} (${model}): ${errTxt.slice(0, 140)}`);
-          // Do not retry other models on invalid API key (400/403 key error)
-          if (res.status === 400 && /API_KEY_INVALID|invalid/i.test(errTxt)) throw lastErr;
-          continue;
+          if (!res.ok) {
+            const errTxt = await res.text().catch(() => "");
+            const detail = parseApiErrorMessage(errTxt);
+            lastErr = new Error(`HTTP ${res.status} (${model}): ${detail}`);
+            if (res.status === 404) saw404 = true;
+            if (isKeyOrAuthError(res.status, errTxt)) throw Object.assign(lastErr, { fatal: true });
+            continue;
+          }
+
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const parsed = extractJSON(rawText);
+          if (model !== preferred && window.KAIGO_DB?.saveSettings) {
+            window.KAIGO_DB.saveSettings({ geminiModel: model });
+          }
+          return { ok: true, data: parsed };
+        } catch (err) {
+          lastErr = err;
+          if (err.fatal) throw err;
         }
+      }
+      return { ok: false, error: lastErr, saw404 };
+    };
 
-        const data = await res.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        return extractJSON(rawText);
-      } catch (err) {
-        lastErr = err;
-        if (/API_KEY_INVALID/i.test(err.message)) throw err;
+    const initial = await attemptModels(getModelCandidates(preferred));
+    if (initial.ok) return initial.data;
+
+    // Self-heal: if static model list returned 404, query ListModels and retry
+    if (initial.saw404) {
+      const discovered = await discoverGenerateContentModels(apiKey).catch(() => ({ ok: false, models: [] }));
+      if (discovered.ok && discovered.models.length) {
+        const retryList = discovered.models.filter((m) => !PREFERRED_MODELS.includes(m) && m !== preferred).slice(0, 4);
+        if (retryList.length) {
+          const second = await attemptModels(retryList);
+          if (second.ok) return second.data;
+          throw second.error || initial.error || new Error("GEMINI_UNAVAILABLE");
+        }
       }
     }
-    throw lastErr || new Error("GEMINI_UNAVAILABLE");
+    throw initial.error || new Error("GEMINI_UNAVAILABLE");
   }
 
   async function testConnection(overrideKey = null, overrideModel = null) {
@@ -154,7 +238,31 @@ window.KAIGO_AI = (() => {
       return { ok: false, message: "Perangkat sedang offline. Sambungkan internet untuk menguji koneksi AI." };
     }
 
-    for (const model of getModelCandidates(preferred)) {
+    let discoveredModels = [];
+    let discoveryNote = "";
+    try {
+      const disc = await discoverGenerateContentModels(apiKey);
+      if (!disc.ok) {
+        if (isKeyOrAuthError(disc.status, disc.raw)) {
+          return {
+            ok: false,
+            message: `API Key ditolak (HTTP ${disc.status}): ${disc.message}. Pastikan salin kunci lengkap & aktif dari aistudio.google.com/apikey.`
+          };
+        }
+        discoveryNote = `ListModels HTTP ${disc.status}: ${disc.message}`;
+      } else {
+        discoveredModels = disc.models;
+      }
+    } catch (err) {
+      return { ok: false, message: `Gagal terhubung ke server Google Gemini: ${err.message}` };
+    }
+
+    const candidates = discoveredModels.length
+      ? [...new Set([preferred && discoveredModels.includes(preferred) ? preferred : "", ...discoveredModels].filter(Boolean))].slice(0, 8)
+      : getModelCandidates(preferred);
+
+    let lastDetail = discoveryNote;
+    for (const model of candidates) {
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const res = await fetch(url, {
@@ -166,20 +274,35 @@ window.KAIGO_AI = (() => {
           })
         });
         if (res.ok) {
-          return { ok: true, model, message: `Terhubung ke Gemini (${model})! Semua fitur AI & Telepon Live siap digunakan.` };
+          return {
+            ok: true,
+            model,
+            availableModels: discoveredModels,
+            message: `Terhubung otomatis ke ${model}!${model !== preferred ? " (model disesuaikan otomatis)" : ""} Semua fitur AI & Telepon Live siap digunakan.`
+          };
         }
         const errTxt = await res.text().catch(() => "");
-        if (res.status === 400 && /API_KEY_INVALID/i.test(errTxt)) {
-          return { ok: false, message: "API Key tidak valid. Pastikan salin kunci lengkap dari Google AI Studio." };
+        const msg = parseApiErrorMessage(errTxt) || `HTTP ${res.status}`;
+        lastDetail = `HTTP ${res.status} (${model}): ${msg}`;
+
+        if (isKeyOrAuthError(res.status, errTxt)) {
+          return {
+            ok: false,
+            message: `API Key ditolak (HTTP ${res.status}): ${msg}. Periksa kunci di Google AI Studio.`
+          };
         }
-        if (res.status === 429) {
-          return { ok: false, message: "Kuota API Key sementara penuh (HTTP 429). Tunggu 1 menit lalu coba lagi." };
-        }
+        // On 429 / 404 / 503 continue trying the next available model
       } catch (err) {
         return { ok: false, message: `Gagal terhubung ke server Google Gemini: ${err.message}` };
       }
     }
-    return { ok: false, message: "Tidak ada model Gemini yang merespons untuk API Key ini." };
+
+    return {
+      ok: false,
+      message: lastDetail
+        ? `Tidak ada model Gemini yang merespons. Detail: ${lastDetail}`
+        : "Tidak ada model Gemini yang tersedia untuk API Key ini."
+    };
   }
 
   async function askWebGrounded(question) {
