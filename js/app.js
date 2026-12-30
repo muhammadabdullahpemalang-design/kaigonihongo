@@ -874,62 +874,76 @@ window.KAIGO_APP = (() => {
         if (ring) ring.classList.toggle("animate-ping", ringPulse);
       }
 
+      async function submitCallTurn(userText, sourceLabel = "Anda (Suara Terdeteksi)") {
+        if (!callActive || !userText.trim()) return;
+        callTurns++;
+        document.getElementById("call-sub-speaker").textContent = sourceLabel;
+        document.getElementById("call-sub-jp").textContent = userText;
+        document.getElementById("call-sub-id").textContent = "";
+        document.getElementById("call-sub-corr").classList.add("hidden");
+        setCallUIStatus("🤔 AI sedang berpikir...", false);
+
+        messages.push({ sender: "user", plain: userText });
+        const reply = await AI.chatRoleplay(activePersona, userText, messages, correctionMode);
+        if (!callActive) return;
+
+        lastAIPhrase = reply.kanji_plain;
+        if (reply.correction_note) callCorrections.push(reply.correction_note);
+
+        messages.push({
+          sender: "ai",
+          plain: reply.kanji_plain,
+          ruby: reply.kanji_ruby,
+          romaji: reply.romaji,
+          arti_id: reply.arti_id,
+          correction_note: reply.correction_note
+        });
+        await DB.saveAIChatHistory(activePersona, messages);
+        renderFeed();
+        awardXP(15, { badgeId: "bdg_voice_sensei" });
+
+        const p = AI.PERSONAS[activePersona];
+        document.getElementById("call-sub-speaker").textContent = `${p.avatar} ${p.name}`;
+        document.getElementById("call-sub-jp").innerHTML = reply.kanji_ruby || esc(reply.kanji_plain);
+        document.getElementById("call-sub-id").textContent = reply.arti_id || "";
+        if (reply.correction_note) {
+          const cEl = document.getElementById("call-sub-corr");
+          cEl.textContent = `💡 ${reply.correction_note}`;
+          cEl.classList.remove("hidden");
+        }
+
+        setCallUIStatus("🗣️ AI sedang berbicara...", true);
+        AUDIO.speak(reply.kanji_plain, p.rate, "ja-JP", () => {
+          if (callActive && !callMuted) {
+            setTimeout(listenNextCallTurn, 420);
+          }
+        });
+      }
+
       function listenNextCallTurn() {
         if (!callActive || callMuted) return;
         setCallUIStatus("🎙️ Giliran Anda — Mendengarkan...", true);
         AUDIO.listen({
           lang: "ja-JP",
           onResult: async (transcript) => {
-            if (!callActive || !transcript.trim()) return;
-            callTurns++;
-            document.getElementById("call-sub-speaker").textContent = "Anda (Suara Terdeteksi)";
-            document.getElementById("call-sub-jp").textContent = transcript;
-            document.getElementById("call-sub-id").textContent = "";
-            document.getElementById("call-sub-corr").classList.add("hidden");
-            setCallUIStatus("🤔 AI sedang berpikir...", false);
-
-            messages.push({ sender: "user", plain: transcript });
-            const reply = await AI.chatRoleplay(activePersona, transcript, messages, correctionMode);
-            if (!callActive) return;
-
-            lastAIPhrase = reply.kanji_plain;
-            if (reply.correction_note) callCorrections.push(reply.correction_note);
-
-            messages.push({
-              sender: "ai",
-              plain: reply.kanji_plain,
-              ruby: reply.kanji_ruby,
-              romaji: reply.romaji,
-              arti_id: reply.arti_id,
-              correction_note: reply.correction_note
-            });
-            await DB.saveAIChatHistory(activePersona, messages);
-            renderFeed();
-            awardXP(15, { badgeId: "bdg_voice_sensei" });
-
-            const p = AI.PERSONAS[activePersona];
-            document.getElementById("call-sub-speaker").textContent = `${p.avatar} ${p.name}`;
-            document.getElementById("call-sub-jp").innerHTML = reply.kanji_ruby || esc(reply.kanji_plain);
-            document.getElementById("call-sub-id").textContent = reply.arti_id || "";
-            if (reply.correction_note) {
-              const cEl = document.getElementById("call-sub-corr");
-              cEl.textContent = `💡 ${reply.correction_note}`;
-              cEl.classList.remove("hidden");
-            }
-
-            setCallUIStatus("🗣️ AI sedang berbicara...", true);
-            AUDIO.speak(reply.kanji_plain, p.rate, "ja-JP", () => {
-              if (callActive && !callMuted) {
-                setTimeout(listenNextCallTurn, 420);
-              }
-            });
+            await submitCallTurn(transcript, "Anda (Suara Terdeteksi)");
           },
           onError: (msg) => {
             if (!callActive) return;
-            setCallUIStatus(`⚠ ${msg.slice(0, 60)} — Tekan Mute/Unmute untuk lanjut`, false);
+            setCallUIStatus(`⚠️ ${msg}`, false);
           }
         });
       }
+
+      document.getElementById("form-call-text")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("call-text-input");
+        const val = inp?.value.trim() || "";
+        if (!val) return;
+        inp.value = "";
+        AUDIO.stop();
+        await submitCallTurn(val, "Anda (Ketik)");
+      });
 
       function startLiveCall() {
         const p = AI.PERSONAS[activePersona];

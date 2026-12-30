@@ -1136,6 +1136,12 @@
 
       <!-- Post-Call Evaluation Summary -->
       <div id="call-summary-box" class="hidden p-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-left text-xs space-y-1.5"></div>
+
+      <!-- Fallback Ketik Cepat Saat Mic/SpeechRecognition Bermasalah -->
+      <form id="form-call-text" class="flex gap-2 pt-1">
+        <input id="call-text-input" type="text" placeholder="Mic error? Ketik balasan Jepang/ID di sini..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-slate-300/70 text-xs focus:outline-none focus:border-teal-400" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold text-xs shrink-0">Kirim</button>
+      </form>
     </div>
 
     <div class="flex items-center justify-center gap-5 pb-2">
@@ -1181,10 +1187,10 @@
   <script src="js/data-scenarios.js"></script>
   <script src="js/data-quiz.js"></script>
   <script src="js/db.js"></script>
-  <script src="js/audio-engine.js"></script>
-  <script src="js/ai-engine.js?v=6.9"></script>
+  <script src="js/audio-engine.js?v=6.10"></script>
+  <script src="js/ai-engine.js?v=6.10"></script>
   <script src="js/translator.js"></script>
   <script src="js/medical-numbers.js"></script>
-  <script src="js/app.js?v=6.9"></script>
+  <script src="js/app.js?v=6.10"></script>
 </body>
 </html>

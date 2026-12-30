@@ -242,7 +242,9 @@ window.KAIGO_AUDIO = (() => {
           ? "Izin mikrofon ditolak oleh browser. Aktifkan izin mikrofon di ikon gembok URL."
           : code === "no-speech"
           ? "Tidak ada suara yang terdengar. Silakan bicara lebih dekat ke mikrofon."
-          : `Input suara gagal (${code}). Anda tetap bisa menggunakan input ketik.`;
+          : code === "network"
+          ? "Layanan suara browser sedang diblokir/offline (network). Anda bisa lanjut mengetik balasan di kolom bawah, atau buka aplikasi di Chrome/Safari."
+          : `Input suara gagal (${code}). Anda tetap bisa mengetik balasan di kolom bawah.`;
       if (typeof onError === "function") onError(friendly);
     };
     rec.onend = () => {
