@@ -125,9 +125,24 @@ window.KAIGO_AI = (() => {
     return [...new Set([preferred, ...PREFERRED_MODELS, ...discovered].filter(Boolean))];
   }
 
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } catch (err) {
+      if (err?.name === "AbortError") {
+        throw new Error(`Waktu habis (${Math.round(timeoutMs / 1000)} detik)`);
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function discoverGenerateContentModels(apiKey) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url, { method: "GET" });
+    const res = await fetchWithTimeout(url, { method: "GET" }, 8000);
     if (!res.ok) {
       const errTxt = await res.text().catch(() => "");
       return {
@@ -226,10 +241,11 @@ window.KAIGO_AI = (() => {
     throw initial.error || new Error("GEMINI_UNAVAILABLE");
   }
 
-  async function testConnection(overrideKey = null, overrideModel = null) {
+  async function testConnection(overrideKey = null, overrideModel = null, onProgress = null) {
     const settings = window.KAIGO_DB?.getSettings() || {};
     const apiKey = String(overrideKey !== null ? overrideKey : settings.geminiApiKey || "").trim();
     const preferred = String(overrideModel !== null ? overrideModel : settings.geminiModel || "gemini-2.5-flash").trim();
+    const report = (msg) => { if (typeof onProgress === "function") onProgress(msg); };
 
     if (!apiKey) {
       return { ok: false, message: "Masukkan Gemini API Key terlebih dahulu (dapatkan gratis di aistudio.google.com/apikey)." };
@@ -240,6 +256,7 @@ window.KAIGO_AI = (() => {
 
     let discoveredModels = [];
     let discoveryNote = "";
+    report("⏳ 1/2 Mengambil daftar model aktif dari Google AI...");
     try {
       const disc = await discoverGenerateContentModels(apiKey);
       if (!disc.ok) {
@@ -254,25 +271,27 @@ window.KAIGO_AI = (() => {
         discoveredModels = disc.models;
       }
     } catch (err) {
-      return { ok: false, message: `Gagal terhubung ke server Google Gemini: ${err.message}` };
+      discoveryNote = `ListModels gagal: ${err.message}`;
     }
 
     const candidates = discoveredModels.length
-      ? [...new Set([preferred && discoveredModels.includes(preferred) ? preferred : "", ...discoveredModels].filter(Boolean))].slice(0, 8)
-      : getModelCandidates(preferred);
+      ? [...new Set([preferred && discoveredModels.includes(preferred) ? preferred : "", ...discoveredModels].filter(Boolean))].slice(0, 5)
+      : getModelCandidates(preferred).slice(0, 5);
 
     let lastDetail = discoveryNote;
-    for (const model of candidates) {
+    for (let i = 0; i < candidates.length; i++) {
+      const model = candidates[i];
+      report(`⏳ 2/2 Menguji ${model} (${i + 1}/${candidates.length})...`);
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
+        const res = await fetchWithTimeout(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: "Balas singkat: OK" }] }],
             generationConfig: { maxOutputTokens: 16 }
           })
-        });
+        }, 8000);
         if (res.ok) {
           return {
             ok: true,
@@ -293,7 +312,11 @@ window.KAIGO_AI = (() => {
         }
         // On 429 / 404 / 503 continue trying the next available model
       } catch (err) {
-        return { ok: false, message: `Gagal terhubung ke server Google Gemini: ${err.message}` };
+        lastDetail = `${model}: ${err.message}`;
+        // Continue trying next candidate unless offline
+        if (navigator.onLine === false) {
+          return { ok: false, message: "Koneksi internet terputus saat menguji model." };
+        }
       }
     }
 

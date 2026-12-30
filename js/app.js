@@ -2204,23 +2204,36 @@ window.KAIGO_APP = (() => {
     document.getElementById("set-rate")?.addEventListener("input", (e) => {
       document.getElementById("set-rate-lbl").textContent = `${e.target.value}x`;
     });
-    document.getElementById("btn-test-ai")?.addEventListener("click", async () => {
+    document.getElementById("btn-test-ai")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
       const box = document.getElementById("set-test-status");
       const key = document.getElementById("set-gemini-key").value.trim();
       const sel = document.getElementById("set-gemini-model");
       const model = sel.value;
+      btn.disabled = true;
+      btn.classList.add("opacity-60");
       box.classList.remove("hidden");
       box.className = "p-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800";
       box.textContent = "⏳ Mendeteksi model Gemini yang tersedia & menguji koneksi...";
-      const res = await AI.testConnection(key, model);
-      box.className = res.ok
-        ? "p-3 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
-        : "p-3 rounded-xl text-xs font-bold bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-300";
-      box.textContent = res.ok ? `✅ ${res.message}` : `❌ ${res.message}`;
-      if (res.ok && res.model) {
-        ensureModelOption(sel, res.model);
-        DB.saveSettings({ geminiApiKey: key, geminiModel: res.model });
-        refreshGlobalHUD();
+      try {
+        const res = await AI.testConnection(key, model, (progressMsg) => {
+          box.textContent = progressMsg;
+        });
+        box.className = res.ok
+          ? "p-3 rounded-xl text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+          : "p-3 rounded-xl text-xs font-bold bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-300";
+        box.textContent = res.ok ? `✅ ${res.message}` : `❌ ${res.message}`;
+        if (res.ok && res.model) {
+          ensureModelOption(sel, res.model);
+          DB.saveSettings({ geminiApiKey: key, geminiModel: res.model });
+          refreshGlobalHUD();
+        }
+      } catch (err) {
+        box.className = "p-3 rounded-xl text-xs font-bold bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-300";
+        box.textContent = `❌ Terjadi kesalahan tak terduga: ${err?.message || err}`;
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("opacity-60");
       }
     });
 
