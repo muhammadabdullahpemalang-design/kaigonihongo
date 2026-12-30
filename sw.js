@@ -4,7 +4,7 @@
  * js/translator.js, js/data-*.js, js/app.js) serta runtime CDN Tailwind & Google Fonts.
  */
 
-const CACHE_NAME = "kaigonihongo-worldclass-v5.1";
+const CACHE_NAME = "kaigonihongo-worldclass-v6";
 const CORE_ASSETS = [
   "./",
   "./index.html",

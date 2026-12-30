@@ -39,4 +39,13 @@ Dokumen ini mencatat progres iterasi otonom pembangunan **KaigoNihongo v4.0** (F
 - Menambahkan tombol **📅 Jadwal `.ics`** di Dashboard untuk ekspor pengingat belajar harian 90 menit ke Kalender HP Android/iPhone/Outlook.
 - Menambahkan **Rapor Kesiapan per Kategori** di Tab 7 (*Bank Kuis*).
 - Memperbarui Service Worker ke `kaigonihongo-worldclass-v5`.
+## [Selesai] Fase 8 (v6.0 Upgrade): Closed-Loop AI Language Mentor
+Berdasarkan riset fitur terbaik aplikasi mentor bahasa modern (contextual sentence mining, SRS-driven conversation loops, cloze deletion, configurable correction style):
+- Menambahkan **SRS Cloze Fill-in-the-Blank (`🧩 Rumpang`)**: Mode ke-4 di Tab SRS yang menyembunyikan kata target di dalam contoh kalimat untuk melatih ingatan kontekstual.
+- **Perbaikan UX Shortcut Keyboard SRS (`1–4`)**: Mencegah penilaian kartu secara tidak sengaja sebelum kartu dibalik (jika belum terbalik, tekan `1–4` akan membalik kartu dulu).
+- Menambahkan **SRS-Driven Mission Words** di Tab *AI Voice Roleplay*: 3 kata lemah/prioritas dari SRS otomatis muncul sebagai misi percakapan (klik untuk sisipkan, bonus `+10 XP` saat dipakai dalam obrolan).
+- Menambahkan **Gaya Koreksi AI Mentor** (`😊 Koreksi Halus` vs `🎯 Koreksi Ketat Keigo`) di Tab *AI Voice Roleplay*.
+- Menambahkan **1-Click Contextual Sentence Mining (`+ SRS`)** di setiap balasan *AI Voice Roleplay* serta setiap baris *16 Dialog & 4 Cerita Pendek Shadowing*.
+- Memperbarui Service Worker ke `kaigonihongo-worldclass-v6`.
+
 - **Self-Audit v5.0:** 12 modul JS `0 syntax error`, `0 hardcoded API key`, `0 missing SW assets`, `0 missing DOM IDs`, `0 legacy files`.

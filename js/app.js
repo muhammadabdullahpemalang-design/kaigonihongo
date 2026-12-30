@@ -553,7 +553,49 @@ window.KAIGO_APP = (() => {
   const VoiceRoleplay = (() => {
     let activePersona = "sato_lansia";
     let showFuri = true;
+    let correctionMode = "gentle";
     let messages = [];
+    let missionCards = [];
+    let completedMissions = new Set();
+
+    function pickMissionWords() {
+      const st = DB.getState();
+      const all = getAllCards();
+      const weak = all.filter((c) => {
+        const p = st.srsProgress[c.id];
+        return p && (p.lastRating === "again" || p.lastRating === "hard");
+      });
+      const source = weak.length >= 3 ? weak : all.filter((c) => c.deck === "kaigo_adl" || c.deck === "keigo_panti" || c.deck === "moushiokuri");
+      missionCards = shuffle(source).slice(0, 3);
+      completedMissions = new Set();
+      renderMissionChips();
+    }
+
+    function renderMissionChips() {
+      const box = document.getElementById("voice-mission-chips");
+      const prog = document.getElementById("voice-mission-progress");
+      if (!box) return;
+      if (prog) prog.textContent = `${completedMissions.size}/${missionCards.length}`;
+      box.innerHTML = "";
+      missionCards.forEach((c) => {
+        const done = completedMissions.has(c.id);
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = done
+          ? "px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500 text-emerald-800 dark:text-emerald-200 text-xs font-jp font-bold"
+          : "px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-amber-500/40 hover:border-teal-500 text-xs font-jp font-bold transition";
+        chip.textContent = `${done ? "✅ " : ""}${c.kanji} (${c.arti.split("(")[0].trim()})`;
+        chip.title = "Klik untuk menyisipkan ke kotak pesan";
+        chip.addEventListener("click", () => {
+          const inp = document.getElementById("voice-text-input");
+          if (inp) {
+            inp.value = inp.value ? `${inp.value} ${c.kanji}` : c.kanji;
+            inp.focus();
+          }
+        });
+        box.appendChild(chip);
+      });
+    }
 
     async function loadPersonaMessages() {
       const saved = await DB.getAIChatHistory(activePersona);
@@ -629,7 +671,10 @@ window.KAIGO_APP = (() => {
             <div class="max-w-[90%] rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-extrabold text-teal-600 dark:text-teal-400">${p.avatar} ${esc(p.name)}</span>
-                <button type="button" data-vp-play="${esc(m.plain)}" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">🔊 Putar</button>
+                <div class="flex gap-1">
+                  <button type="button" data-vp-mine="${esc(m.plain)}|||${esc(m.romaji || "")}|||${esc(m.arti_id || "")}" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold" title="Simpan kalimat ini ke Flashcard SRS">+ SRS</button>
+                  <button type="button" data-vp-play="${esc(m.plain)}" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">🔊</button>
+                </div>
               </div>
               <div class="font-jp font-bold text-base leading-loose">${m.ruby || esc(m.plain)}</div>
               <div class="text-[11px] italic text-teal-600 dark:text-teal-400">${esc(m.romaji || "")}</div>
@@ -648,6 +693,25 @@ window.KAIGO_APP = (() => {
       feed.querySelectorAll("[data-vp-play]").forEach((b) => {
         b.addEventListener("click", () => AUDIO.speak(b.dataset.vpPlay, p.rate));
       });
+      feed.querySelectorAll("[data-vp-mine]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const [jp, ro, idTxt] = b.dataset.vpMine.split("|||");
+          DB.getState().customCards.unshift({
+            id: `cust_mine_${Date.now()}`,
+            deck: "custom",
+            bab: "Sentence Mining (Voice)",
+            kanji: jp,
+            ruby: jp,
+            kana: jp,
+            romaji: ro,
+            arti: idTxt || "Kalimat hasil mining percakapan",
+            contoh_jp: jp,
+            contoh_id: idTxt || ""
+          });
+          awardXP(8, { badgeId: "bdg_translator" });
+          toast("⛏️ Kalimat disimpan ke Deck Kartu Saya (+8 XP)!", "success");
+        });
+      });
       feed.scrollTop = feed.scrollHeight;
     }
 
@@ -657,10 +721,20 @@ window.KAIGO_APP = (() => {
       if (!text) return;
       if (inp) inp.value = "";
 
+      // Check SRS-Driven Mission Words usage
+      missionCards.forEach((mc) => {
+        if (!completedMissions.has(mc.id) && (text.includes(mc.kanji) || text.includes(mc.kana) || text.toLowerCase().includes(mc.romaji.toLowerCase()))) {
+          completedMissions.add(mc.id);
+          awardXP(10);
+          toast(`🎯 Misi Kata Tercapai: "${mc.kanji}" (+10 XP)!`, "success");
+        }
+      });
+      renderMissionChips();
+
       messages.push({ sender: "user", plain: text });
       renderFeed();
 
-      const reply = await AI.chatRoleplay(activePersona, text, messages);
+      const reply = await AI.chatRoleplay(activePersona, text, messages, correctionMode);
       messages.push({
         sender: "ai",
         plain: reply.kanji_plain,
@@ -681,10 +755,15 @@ window.KAIGO_APP = (() => {
 
     function render() {
       renderPersonas();
+      if (!missionCards.length) pickMissionWords();
       loadPersonaMessages();
     }
 
     function init() {
+      document.getElementById("voice-correction-mode")?.addEventListener("change", (e) => {
+        correctionMode = e.target.value;
+        toast(correctionMode === "strict" ? "🎯 Mode Koreksi Ketat (Keigo) aktif!" : "😊 Mode Koreksi Halus aktif!", "info");
+      });
       document.getElementById("btn-voice-send")?.addEventListener("click", () => sendUserMessage());
       document.getElementById("voice-text-input")?.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
@@ -1191,6 +1270,11 @@ window.KAIGO_APP = (() => {
         frontText.innerHTML = "🎧";
         audioHint?.classList.remove("hidden");
         AUDIO.speak(cur.kana || cur.kanji);
+      } else if (mode === "cloze") {
+        const sentence = cur.contoh_jp || `${cur.kanji}を使います。`;
+        const blanked = sentence.replace(cur.kanji, "【 ＿＿＿ 】");
+        frontText.innerHTML = `<div class="text-xl sm:text-2xl font-jp font-bold leading-relaxed">${esc(blanked)}</div><div class="text-xs font-sans font-semibold text-teal-600 dark:text-teal-400 mt-3">Clue: ${esc(cur.arti)}</div>`;
+        audioHint?.classList.add("hidden");
       } else if (mode === "kanji_only") {
         frontText.textContent = cur.kanji;
         audioHint?.classList.add("hidden");
@@ -1291,7 +1375,7 @@ window.KAIGO_APP = (() => {
         render();
       });
 
-      // Desktop Keyboard Shortcuts (Space = Flip, 1-4 = SM-2 Rate)
+      // Desktop Keyboard Shortcuts (Space = Flip, 1-4 = SM-2 Rate after flip)
       window.addEventListener("keydown", (e) => {
         if (DB.getState().activeTab !== "srs") return;
         if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
@@ -1301,7 +1385,12 @@ window.KAIGO_APP = (() => {
           flipped = !flipped;
           document.getElementById("srs-flip")?.classList.toggle("is-flipped", flipped);
         } else if (["1", "2", "3", "4"].includes(e.key)) {
-          rate({ 1: "again", 2: "hard", 3: "good", 4: "easy" }[e.key]);
+          if (!flipped) {
+            flipped = true;
+            document.getElementById("srs-flip")?.classList.toggle("is-flipped", true);
+          } else {
+            rate({ 1: "again", 2: "hard", 3: "good", 4: "easy" }[e.key]);
+          }
         }
       });
 
@@ -1530,7 +1619,10 @@ window.KAIGO_APP = (() => {
             <div id="scl-${idx}" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1 transition">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-bold text-teal-600 dark:text-teal-400">${esc(ln.speaker)}</span>
-                <button type="button" data-sc-one="${esc(ln.jp)}" class="px-2 py-0.5 rounded bg-white dark:bg-slate-800 text-xs font-bold">🔊</button>
+                <div class="flex gap-1">
+                  <button type="button" data-sc-mine="${esc(ln.jp)}|||${esc(ln.romaji)}|||${esc(ln.id)}" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold" title="Tambahkan kalimat ini ke Flashcard SRS">+ SRS</button>
+                  <button type="button" data-sc-one="${esc(ln.jp)}" class="px-2 py-0.5 rounded bg-white dark:bg-slate-800 text-xs font-bold">🔊</button>
+                </div>
               </div>
               <div class="font-jp font-bold text-base leading-relaxed">${ln.ruby || esc(ln.jp)}</div>
               <div class="text-xs italic text-teal-600 dark:text-teal-400">${esc(ln.romaji)}</div>
@@ -1541,6 +1633,25 @@ window.KAIGO_APP = (() => {
       `;
 
       stage.querySelectorAll("[data-sc-one]").forEach((b) => (b.onclick = () => AUDIO.speak(b.dataset.scOne)));
+      stage.querySelectorAll("[data-sc-mine]").forEach((b) => {
+        b.onclick = () => {
+          const [jp, ro, idTxt] = b.dataset.scMine.split("|||");
+          DB.getState().customCards.unshift({
+            id: `cust_sc_${Date.now()}`,
+            deck: "custom",
+            bab: "Sentence Mining (Shadowing)",
+            kanji: jp,
+            ruby: jp,
+            kana: jp,
+            romaji: ro,
+            arti: idTxt,
+            contoh_jp: jp,
+            contoh_id: idTxt
+          });
+          awardXP(8, { badgeId: "bdg_translator" });
+          toast("⛏️ Kalimat disimpan ke Deck Kartu Saya (+8 XP)!", "success");
+        };
+      });
       const runSeq = (autoPause) => {
         const banner = document.getElementById("sc-pause-banner");
         AUDIO.speakSequence(

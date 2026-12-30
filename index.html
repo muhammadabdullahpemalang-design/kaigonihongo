@@ -443,10 +443,23 @@
                 <h2 class="text-xl font-extrabold">🎙️ AI Sensei & Live Voice Roleplay</h2>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pilih 1 dari 4 persona Jepang. Bicara via mikrofon atau ketik, lalu dapatkan balasan suara natural + koreksi halus!</p>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <select id="voice-correction-mode" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold border border-slate-200 dark:border-slate-700" title="Gaya Koreksi AI Mentor">
+                  <option value="gentle">😊 Koreksi Halus</option>
+                  <option value="strict">🎯 Koreksi Ketat (Keigo)</option>
+                </select>
                 <button id="btn-voice-furi-toggle" type="button" class="px-3 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-bold">Furigana: ON</button>
-                <button id="btn-voice-clear-chat" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">↺ Reset Chat</button>
+                <button id="btn-voice-clear-chat" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">↺ Reset</button>
               </div>
+            </div>
+
+            <!-- NEW v6.0: SRS-Driven Mission Words (Closed-Loop Learning) -->
+            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-extrabold text-amber-800 dark:text-amber-200">
+                <span>🎯 Misi Kata SRS Hari Ini (Pakai dalam percakapan untuk +10 XP bonus!):</span>
+                <span id="voice-mission-progress">0/3</span>
+              </div>
+              <div id="voice-mission-chips" class="flex flex-wrap gap-1.5"></div>
             </div>
 
             <!-- 4 Persona Selector -->
@@ -613,10 +626,11 @@
                 <span class="text-emerald-600 dark:text-emerald-400">Dikuasai: <span id="srs-learned">0</span></span>
                 <span class="text-slate-400">Deck: <span id="srs-total">0</span></span>
               </div>
-              <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5">
+              <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 flex-wrap">
                 <button type="button" data-smode="furigana" class="srs-mode-btn px-2.5 py-1 rounded-lg font-bold bg-teal-600 text-white">Kanji+Furi</button>
                 <button type="button" data-smode="kanji_only" class="srs-mode-btn px-2.5 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300">Kanji Saja</button>
-                <button type="button" data-smode="audio_only" class="srs-mode-btn px-2.5 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300">🎧 Audio Saja</button>
+                <button type="button" data-smode="cloze" class="srs-mode-btn px-2.5 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300">🧩 Rumpang</button>
+                <button type="button" data-smode="audio_only" class="srs-mode-btn px-2.5 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300">🎧 Audio</button>
               </div>
             </div>
           </div>

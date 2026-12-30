@@ -454,7 +454,7 @@ Kembalikan HANYA objek JSON valid dengan skema persis berikut:
     };
   }
 
-  async function chatRoleplay(personaKey, userText, history = []) {
+  async function chatRoleplay(personaKey, userText, history = [], correctionStyle = "gentle") {
     const persona = PERSONAS[personaKey] || PERSONAS.sato_lansia;
     if (!isOnlineReady()) {
       return { source: "offline", ...offlineRoleplayReply(personaKey, userText) };
@@ -465,7 +465,13 @@ Kembalikan HANYA objek JSON valid dengan skema persis berikut:
       .map((m) => `${m.sender === "user" ? "User" : persona.name}: ${m.plain}`)
       .join("\n");
 
+    const corrRule =
+      correctionStyle === "strict"
+        ? "Periksa dengan KETAT setiap kesalahan partikel, konjugasi kata kerja, dan ketepatan Keigo/Koe-kake Kaigo pengguna. Berikan versi perbaikan paling tepat dalam bahasa Jepang."
+        : "Berikan apresiasi dulu dan 1 koreksi halus yang paling penting saja agar rasa percaya diri berbicara pengguna tetap terjaga.";
+
     const prompt = `${persona.systemPrompt}
+Gaya koreksi yang diminta: ${corrRule}
 Riwayat percakapan singkat:
 ${recent}
 Ucapan terbaru User: "${userText}"
