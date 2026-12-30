@@ -141,8 +141,11 @@ window.KAIGO_AI = (() => {
   }
 
   async function discoverGenerateContentModels(apiKey) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetchWithTimeout(url, { method: "GET" }, 8000);
+    const url = `https://generativelanguage.googleapis.com/v1beta/models`;
+    const res = await fetchWithTimeout(url, {
+      method: "GET",
+      headers: { "x-goog-api-key": apiKey }
+    }, 8000);
     if (!res.ok) {
       const errTxt = await res.text().catch(() => "");
       return {
@@ -186,10 +189,10 @@ window.KAIGO_AI = (() => {
       let saw404 = false;
       for (const model of models) {
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const res = await fetch(url, {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+          const res = await fetchWithTimeout(url, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
             body: JSON.stringify({
               contents: [{ role: "user", parts: [{ text: promptText }] }],
               generationConfig: {
@@ -197,7 +200,7 @@ window.KAIGO_AI = (() => {
                 responseMimeType: "application/json"
               }
             })
-          });
+          }, 25000);
 
           if (!res.ok) {
             const errTxt = await res.text().catch(() => "");
@@ -283,10 +286,10 @@ window.KAIGO_AI = (() => {
       const model = candidates[i];
       report(`⏳ 2/2 Menguji ${model} (${i + 1}/${candidates.length})...`);
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
         const res = await fetchWithTimeout(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: "Balas singkat: OK" }] }],
             generationConfig: { maxOutputTokens: 16 }
@@ -342,16 +345,16 @@ window.KAIGO_AI = (() => {
     const prompt = `Anda adalah Asisten Internet & Mentor Bahasa Jepang G to G Careworker. Jawab pertanyaan pengguna dengan akurat, ringkas, dalam Bahasa Indonesia (dan sertakan istilah Jepang jika relevan): "${question}"`;
     for (const model of getModelCandidates(settings.geminiModel)) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const res = await fetchWithTimeout(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: prompt }] }],
             tools: [{ google_search: {} }],
             generationConfig: { temperature: 0.3 }
           })
-        });
+        }, 25000);
         if (!res.ok) continue;
         const data = await res.json();
         const cand = data?.candidates?.[0];
