@@ -56,9 +56,13 @@ window.KAIGO_AUDIO = (() => {
 
     if ("speechSynthesis" in window) {
       refreshVoices();
-      if (typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+      if (typeof window.speechSynthesis.addEventListener === "function") {
+        window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      } else if (typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
         window.speechSynthesis.onvoiceschanged = refreshVoices;
       }
+      // iOS Safari lazy-load trigger
+      setTimeout(refreshVoices, 300);
     }
   }
 
@@ -114,24 +118,95 @@ window.KAIGO_AUDIO = (() => {
     const clean = stripRubyAndTags(text);
     if (!clean) return false;
 
+    const wasSpeaking = window.speechSynthesis.speaking || window.speechSynthesis.pending;
     stop();
     if (!selectedJpVoice) refreshVoices();
 
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = lang;
-    utter.rate = customRate !== null ? Number(customRate) : globalRate;
-    utter.pitch = 1.0;
+    const doSpeak = () => {
+      try { window.speechSynthesis.resume(); } catch (_) {}
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = lang;
+      utter.rate = customRate !== null ? Number(customRate) : globalRate;
+      utter.pitch = 1.0;
 
-    if (lang.startsWith("ja") && selectedJpVoice) {
-      utter.voice = selectedJpVoice;
+      if (lang.startsWith("ja") && selectedJpVoice) {
+        utter.voice = selectedJpVoice;
+      }
+
+      if (typeof onEnd === "function") {
+        utter.onend = onEnd;
+        utter.onerror = onEnd;
+      }
+
+      window.speechSynthesis.speak(utter);
+    };
+
+    if (wasSpeaking) {
+      setTimeout(doSpeak, 45);
+    } else {
+      doSpeak();
     }
+    return true;
+  }
 
-    if (typeof onEnd === "function") {
-      utter.onend = onEnd;
-      utter.onerror = onEnd;
+  function speakLoop(text, opts = {}) {
+    const {
+      times = 3,
+      pauseMs = 2800,
+      rate = globalRate,
+      onRound = null,
+      onPause = null,
+      onFinish = null
+    } = opts;
+    if (!("speechSynthesis" in window)) {
+      if (typeof onFinish === "function") onFinish(false);
+      return false;
     }
+    const clean = stripRubyAndTags(text);
+    if (!clean) return false;
 
-    window.speechSynthesis.speak(utter);
+    stop();
+    if (!selectedJpVoice) refreshVoices();
+    sequencePlaying = true;
+    let round = 1;
+
+    const runRound = () => {
+      if (!sequencePlaying) return;
+      if (typeof onRound === "function") onRound(round, times);
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = "ja-JP";
+      utter.rate = rate;
+      if (selectedJpVoice) utter.voice = selectedJpVoice;
+      utter.onend = () => {
+        if (!sequencePlaying) return;
+        if (round >= times) {
+          sequencePlaying = false;
+          if (typeof onFinish === "function") onFinish(true);
+          return;
+        }
+        let secs = Math.max(1, Math.round(pauseMs / 1000));
+        if (typeof onPause === "function") onPause(secs);
+        pauseInterval = setInterval(() => {
+          secs -= 1;
+          if (secs > 0 && typeof onPause === "function") onPause(secs);
+          else {
+            clearInterval(pauseInterval);
+            pauseInterval = null;
+          }
+        }, 1000);
+        seqTimer = setTimeout(() => {
+          round += 1;
+          runRound();
+        }, pauseMs);
+      };
+      utter.onerror = () => {
+        sequencePlaying = false;
+        if (typeof onFinish === "function") onFinish(false);
+      };
+      try { window.speechSynthesis.resume(); } catch (_) {}
+      window.speechSynthesis.speak(utter);
+    };
+    runRound();
     return true;
   }
 
@@ -270,6 +345,7 @@ window.KAIGO_AUDIO = (() => {
     setRate,
     getRate,
     speak,
+    speakLoop,
     speakSequence,
     stop,
     isPlayingSequence: () => sequencePlaying,

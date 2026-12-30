@@ -1064,14 +1064,17 @@ window.KAIGO_APP = (() => {
       const n = document.getElementById("kana-banner-note");
       const wm = document.getElementById("kana-wm");
 
+      const mn = window.KAIGO_MNEMONICS;
       if (category === "kanji") {
         c.textContent = selectedKanji.k;
         t.textContent = `${selectedKanji.arti} • ${selectedKanji.strokes}画 (On: ${selectedKanji.on} / Kun: ${selectedKanji.kun})`;
-        n.textContent = `${selectedKanji.jukugo} — Goresan: ${selectedKanji.rule}`;
+        const mText = mn?.kanji?.[selectedKanji.k] ? ` | 💡 Ingat: ${mn.kanji[selectedKanji.k]}` : "";
+        n.textContent = `${selectedKanji.jukugo} — Goresan: ${selectedKanji.rule}${mText}`;
       } else {
         c.textContent = `${selectedKana.h} / ${selectedKana.k}`;
         t.textContent = `Romaji: ${selectedKana.r.toUpperCase()}`;
-        n.textContent = selectedKana.note || "";
+        const mText = mn?.kana?.[selectedKana.h] ? ` | 💡 Ingat: ${mn.kana[selectedKana.h]}` : "";
+        n.textContent = `${selectedKana.note || ""}${mText}`;
       }
 
       if (wm) {
@@ -1181,9 +1184,26 @@ window.KAIGO_APP = (() => {
       let pIdx = 1;
       const ctx = canvas.getContext("2d");
 
+      const drawStrokeBadge = (num, x, y) => {
+        ctx.save();
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.arc(x, y, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 10px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(num), x, y + 0.5);
+        ctx.restore();
+      };
+
       const step = () => {
         if (sIdx >= seq.length) return;
         const pts = seq[sIdx];
+        if (pIdx === 1) {
+          drawStrokeBadge(sIdx + 1, pts[0][0] * sx, pts[0][1] * sy);
+        }
         ctx.strokeStyle = "#14b8a6";
         ctx.lineWidth = 7;
         ctx.lineCap = "round";
@@ -1962,9 +1982,40 @@ window.KAIGO_APP = (() => {
     let timerId = null;
     let secsLeft = 600;
     let curMode = "quick10";
+    let flaggedSet = new Set();
+
+    function renderFlagBar() {
+      const bar = document.getElementById("q-flag-bar");
+      const fBtn = document.getElementById("btn-q-flag");
+      if (fBtn) {
+        const isFlagged = flaggedSet.has(idx);
+        fBtn.textContent = isFlagged ? "🚩 Ditandai" : "🚩 Ragu";
+        fBtn.className = isFlagged
+          ? "px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-extrabold"
+          : "px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold";
+      }
+      if (!bar) return;
+      if (!flaggedSet.size) {
+        bar.classList.add("hidden");
+        bar.innerHTML = "";
+        return;
+      }
+      bar.classList.remove("hidden");
+      bar.innerHTML = `<span class="text-slate-400 font-bold self-center">Ragu:</span>` +
+        [...flaggedSet].sort((a, b) => a - b).map((fi) =>
+          `<button type="button" data-fjump="${fi}" class="px-2 py-0.5 rounded bg-amber-400/30 border border-amber-400/60 font-bold">No.${fi + 1}</button>`
+        ).join("");
+      bar.querySelectorAll("[data-fjump]").forEach((b) => {
+        b.addEventListener("click", () => {
+          idx = Number(b.dataset.fjump);
+          renderQ();
+        });
+      });
+    }
 
     function startQuiz(mode, customList = null) {
       curMode = mode;
+      flaggedSet = new Set();
       if (timerId) {
         clearInterval(timerId);
         timerId = null;
@@ -2010,6 +2061,7 @@ window.KAIGO_APP = (() => {
       document.getElementById("q-text").textContent = q.question;
       document.getElementById("q-exp")?.classList.add("hidden");
       document.getElementById("btn-q-next")?.classList.add("hidden");
+      renderFlagBar();
 
       const ab = document.getElementById("q-audio-box");
       if (q.audio_script_jp) {
@@ -2144,6 +2196,138 @@ window.KAIGO_APP = (() => {
         if (!list.length) toast("Hebat! Belum ada soal salah yang tersisa.", "success");
         else startQuiz("personal", list);
       });
+
+      // V2.0: Latihan Khusus Kelemahanku (5 Soal Adaptif Instan)
+      document.getElementById("btn-quiz-weak5")?.addEventListener("click", () => {
+        const st = DB.getState();
+        const missedIds = st.weakStats?.missedQuizIds || [];
+        const catScores = st.weakStats?.categoryErrors || {};
+        const bank = window.KAIGO_QUIZ_BANK;
+        let list = bank.filter((q) => missedIds.includes(q.id)).slice(0, 5);
+        if (list.length < 5) {
+          const worstCat = Object.entries(catScores).sort((a, b) => b[1] - a[1])[0]?.[0];
+          const extraPool = worstCat ? bank.filter((q) => q.mode === worstCat && !list.includes(q)) : [];
+          list = [...list, ...shuffle(extraPool.length ? extraPool : bank.filter((q) => !list.includes(q)))].slice(0, 5);
+        }
+        startQuiz("personal", list);
+        toast("🧠 5 Soal Latihan Khusus Kelemahan siap dikerjakan!", "info");
+      });
+
+      // V2.0: Penanda Ragu-Ragu (Flag Question)
+      document.getElementById("btn-q-flag")?.addEventListener("click", () => {
+        if (!queue.length) return;
+        if (flaggedSet.has(idx)) flaggedSet.delete(idx);
+        else flaggedSet.add(idx);
+        renderFlagBar();
+      });
+
+      // V2.0: Shadowing Loop Player (1x / 3x / 5x) + Local MediaRecorder + Pitch Accent Trainer
+      let shdLoopCount = 3;
+      document.querySelectorAll(".shd-loop-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          shdLoopCount = Number(b.dataset.loop || 3);
+          document.querySelectorAll(".shd-loop-btn").forEach((x) => {
+            x.className = Number(x.dataset.loop) === shdLoopCount
+              ? "shd-loop-btn px-3 py-1 rounded-lg text-xs font-bold bg-teal-600 text-white"
+              : "shd-loop-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300";
+          });
+        });
+      });
+
+      const shdStatus = document.getElementById("shd-loop-status");
+      const startLoopText = (txt) => {
+        const clean = String(txt || "").trim();
+        if (!clean) return;
+        if (shdStatus) shdStatus.classList.remove("hidden");
+        AUDIO.speakLoop(clean, {
+          times: shdLoopCount,
+          pauseMs: 2600,
+          onRound: (r, total) => {
+            if (shdStatus) shdStatus.textContent = `🔊 Memutar putaran ${r}/${total}... Dengarkan baik-baik!`;
+          },
+          onPause: (s) => {
+            if (shdStatus) shdStatus.textContent = `🗣️ Tirukan dengan suara keras! (${s} detik)`;
+          },
+          onFinish: (ok) => {
+            if (shdStatus) shdStatus.textContent = ok ? "✅ Selesai loop shadowing! (+5 XP)" : "⏹ Loop dihentikan.";
+            if (ok) awardXP(5);
+          }
+        });
+      };
+
+      document.getElementById("btn-shd-loop-play")?.addEventListener("click", () => {
+        startLoopText(document.getElementById("shd-loop-text")?.value);
+      });
+      document.getElementById("btn-shd-loop-stop")?.addEventListener("click", () => {
+        AUDIO.stop();
+        if (shdStatus) shdStatus.textContent = "⏹ Dihentikan.";
+      });
+
+      let shdRec = null;
+      let shdChunks = [];
+      let shdRecording = false;
+      const shdRecBtn = document.getElementById("btn-shd-rec");
+      shdRecBtn?.addEventListener("click", async () => {
+        const audioEl = document.getElementById("shd-rec-audio");
+        if (shdRecording && shdRec) {
+          shdRec.stop();
+          return;
+        }
+        if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+          toast("Browser tidak mendukung perekam suara lokal.", "warn");
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          shdChunks = [];
+          shdRec = new MediaRecorder(stream);
+          shdRec.ondataavailable = (ev) => { if (ev.data.size > 0) shdChunks.push(ev.data); };
+          shdRec.onstop = () => {
+            shdRecording = false;
+            stream.getTracks().forEach((t) => t.stop());
+            shdRecBtn.textContent = "🎙️ Rekam";
+            shdRecBtn.classList.remove("mic-listening");
+            const blob = new Blob(shdChunks, { type: "audio/webm" });
+            if (audioEl) {
+              audioEl.src = URL.createObjectURL(blob);
+              audioEl.classList.remove("hidden");
+            }
+            toast("✅ Rekaman lokal siap dibandingkan dengan audio ja-JP!", "success");
+          };
+          shdRec.start();
+          shdRecording = true;
+          shdRecBtn.textContent = "⏹ Stop Rekam";
+          shdRecBtn.classList.add("mic-listening");
+        } catch (_) {
+          toast("Izin mikrofon ditolak oleh browser.", "warn");
+        }
+      });
+
+      const pitchGrid = document.getElementById("pitch-accent-grid");
+      const pitchList = window.KAIGO_MNEMONICS?.pitch || [];
+      if (pitchGrid && pitchList.length) {
+        pitchGrid.innerHTML = pitchList.map((item) => {
+          const bars = item.pattern.map((hl) =>
+            `<span class="inline-block w-2.5 rounded-t ${hl === "H" ? "h-4 bg-teal-500" : "h-1.5 bg-slate-300 dark:bg-slate-600"}"></span>`
+          ).join("");
+          return `<button type="button" data-pitch-jp="${esc(item.jp)}" class="text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-teal-500 transition space-y-1">
+            <div class="flex items-end justify-between gap-2">
+              <span class="font-jp font-extrabold text-sm">${esc(item.jp)}</span>
+              <span class="flex items-end gap-0.5 shrink-0" title="Tinggi (teal) / Rendah (abu)">${bars}</span>
+            </div>
+            <div class="text-[11px] font-mono text-teal-600 dark:text-teal-400">${esc(item.romaji)}</div>
+            <div class="text-[11px] text-slate-500">${esc(item.arti)}</div>
+          </button>`;
+        }).join("");
+        pitchGrid.querySelectorAll("[data-pitch-jp]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const jp = btn.dataset.pitchJp;
+            const inp = document.getElementById("shd-loop-text");
+            if (inp) inp.value = jp;
+            AUDIO.speak(jp, 0.9);
+          });
+        });
+      }
 
       const ta = document.getElementById("diary-inp");
       ta.value = DB.getState().diaryDraft || "";

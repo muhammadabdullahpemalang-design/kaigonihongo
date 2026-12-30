@@ -407,7 +407,15 @@
               <button id="btn-tr-mic-ja" type="button" class="px-3.5 py-2.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 hover:bg-sky-500/25 text-xs font-bold transition">
                 🎙️ Suara JP
               </button>
+              <label for="tr-lens-input" class="cursor-pointer px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow transition inline-flex items-center gap-1" title="Foto atau unggah gambar teks Jepang (Gemini Vision)">
+                📷 Lens Foto
+                <input id="tr-lens-input" type="file" accept="image/*" capture="environment" class="hidden" />
+              </label>
               <span class="ml-auto text-[11px] font-bold ai-status-pill text-slate-400">Offline Smart</span>
+            </div>
+            <div id="tr-lens-status" class="hidden p-3 rounded-xl bg-amber-500/15 border border-amber-400/50 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-3">
+              <img id="tr-lens-preview" alt="Preview foto Jepang" class="hidden w-12 h-12 object-cover rounded-lg border border-amber-400/50" />
+              <span id="tr-lens-msg">Memproses foto teks Jepang...</span>
             </div>
 
             <!-- Quick Chips -->
@@ -871,6 +879,33 @@
             </div>
             <div id="sc-pause-banner" class="hidden p-3 rounded-xl bg-amber-500/15 border-2 border-amber-500 text-amber-800 dark:text-amber-200 text-xs sm:text-sm font-extrabold text-center"></div>
             <div id="sc-stage" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3"></div>
+
+            <!-- V2.0: Shadowing Loop Player (1x / 3x / 5x) + Rekam Lokal + Pitch Accent Trainer -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-teal-500/40 shadow-sm space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-500/15 text-teal-700 dark:text-teal-300">🎧 ala Speak</span>
+                  <h3 class="font-extrabold text-base mt-1">Shadowing Loop & Pelatih Intonasi (Pitch Accent)</h3>
+                </div>
+                <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 shrink-0">
+                  <button type="button" data-loop="1" class="shd-loop-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">1x</button>
+                  <button type="button" data-loop="3" class="shd-loop-btn px-3 py-1 rounded-lg text-xs font-bold bg-teal-600 text-white">3x</button>
+                  <button type="button" data-loop="5" class="shd-loop-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">5x</button>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="shd-loop-text" type="text" value="おはようございます。今日はいい天気ですね。" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-jp" />
+                <button id="btn-shd-loop-play" type="button" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold shrink-0">▶️ Putar Loop</button>
+                <button id="btn-shd-loop-stop" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold shrink-0">⏹ Stop</button>
+                <button id="btn-shd-rec" type="button" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 hover:bg-rose-500/25 text-xs font-extrabold shrink-0">🎙️ Rekam</button>
+              </div>
+              <div id="shd-loop-status" class="hidden p-2.5 rounded-xl bg-teal-500/10 border border-teal-500/30 text-xs font-bold text-teal-700 dark:text-teal-300 text-center"></div>
+              <audio id="shd-rec-audio" controls class="hidden w-full h-9"></audio>
+              <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                <div class="text-xs font-bold text-slate-500">📈 Peta Naik-Turun Nada (Pitch Accent) — ketuk kata untuk dengar & latihan loop:</div>
+                <div id="pitch-accent-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -894,17 +929,26 @@
                 <button type="button" data-qmode="kokka_kaigo" class="qstart-btn p-3.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-left">🏆 Kokka Shiken<span class="block font-normal opacity-75 mt-0.5">16 Soal Inti</span></button>
               </div>
 
-              <button id="btn-quiz-review-missed" type="button" class="w-full py-2 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-extrabold">
-                🔁 Ulangi Soal yang Pernah Salah (<span id="missed-count">0</span>)
-              </button>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-quiz-review-missed" type="button" class="flex-1 py-2 px-3 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-extrabold">
+                  🔁 Ulangi Soal Salah (<span id="missed-count">0</span>)
+                </button>
+                <button id="btn-quiz-weak5" type="button" class="flex-1 py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow">
+                  🧠 Latihan Khusus Kelemahanku (5 Soal)
+                </button>
+              </div>
 
               <!-- Active Quiz Runner -->
               <div id="q-runner" class="hidden space-y-3.5 pt-3 border-t border-slate-200 dark:border-slate-800">
-                <div class="flex items-center justify-between text-xs font-bold">
+                <div class="flex items-center justify-between gap-2 text-xs font-bold">
                   <span id="q-title" class="text-teal-600 dark:text-teal-400"></span>
-                  <span id="q-timer" class="hidden text-rose-600 font-mono">10:00</span>
-                  <span><span id="q-idx">1</span>/<span id="q-total">10</span></span>
+                  <div class="flex items-center gap-2">
+                    <button id="btn-q-flag" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold">🚩 Ragu</button>
+                    <span id="q-timer" class="hidden text-rose-600 font-mono">10:00</span>
+                    <span><span id="q-idx">1</span>/<span id="q-total">10</span></span>
+                  </div>
                 </div>
+                <div id="q-flag-bar" class="hidden flex flex-wrap gap-1.5 text-[11px]"></div>
                 <div id="q-audio-box" class="hidden p-3 rounded-xl bg-sky-500/10 border border-sky-500/40 flex items-center justify-between gap-2">
                   <span class="text-xs font-bold">🎧 Klip Audio Choukai:</span>
                   <div class="flex gap-1.5">
@@ -1181,16 +1225,17 @@
 
   <!-- MODULAR SCRIPTS (Zero Build Tool, 100% Static & Deploy-Ready) -->
   <script src="js/data-kana.js"></script>
+  <script src="js/data-mnemonics.js?v=7.0"></script>
   <script src="js/data-vocab-n5n4.js"></script>
   <script src="js/data-kaigo.js"></script>
   <script src="js/data-bunpou.js"></script>
   <script src="js/data-scenarios.js"></script>
   <script src="js/data-quiz.js"></script>
   <script src="js/db.js"></script>
-  <script src="js/audio-engine.js?v=6.10"></script>
-  <script src="js/ai-engine.js?v=6.10"></script>
-  <script src="js/translator.js"></script>
+  <script src="js/audio-engine.js?v=7.0"></script>
+  <script src="js/ai-engine.js?v=7.0"></script>
+  <script src="js/translator.js?v=7.0"></script>
   <script src="js/medical-numbers.js"></script>
-  <script src="js/app.js?v=6.10"></script>
+  <script src="js/app.js?v=7.0"></script>
 </body>
 </html>

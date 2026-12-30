@@ -997,6 +997,68 @@ Jawablah dengan ringkas, ramah, jelas, dan berikan contoh bahasa Jepang (Kanji +
     return `${baseInfo}\n\n💡 Untuk tanya-jawab bebas tanpa batas dengan AI Gemini tentang "${cleanQ}", silakan masukkan **Gemini API Key gratis** Anda di menu **⚙️ Pengaturan** (pojok kanan atas).`;
   }
 
+  async function translateImage(base64Data, mimeType = "image/jpeg") {
+    const settings = window.KAIGO_DB?.getSettings() || {};
+    const apiKey = (settings.geminiApiKey || "").trim();
+    if (!apiKey) {
+      throw new Error("Mode Lens Foto membutuhkan Gemini API Key gratis di ⚙️ Pengaturan.");
+    }
+    if (navigator.onLine === false) {
+      throw new Error("Perangkat sedang offline. Sambungkan internet untuk membaca teks foto.");
+    }
+
+    const prompt = `Anda adalah OCR & Penerjemah Bahasa Jepang spesialis G to G Careworker (Kaigo).
+Baca SELURUH teks Jepang yang terlihat pada gambar ini (catatan obat, buku Minna no Nihongo, lembar kerja panti, papan tanda, dll).
+Kembalikan HANYA JSON valid dengan struktur:
+{
+  "kanji_plain": "teks Jepang utama hasil baca foto",
+  "kanji_ruby": "teks Jepang dengan tag <ruby>漢字<rt>かんじ</rt></ruby>",
+  "kana": "bacaan hiragana penuh",
+  "romaji": "cara baca romaji",
+  "translation_id": "terjemahan bahasa Indonesia lengkap dan akurat",
+  "context_note": "penjelasan konteks singkat (situasi panti/medis/harian)",
+  "key_words": [
+    { "kanji": "kata1", "kana": "かな1", "romaji": "romaji1", "arti": "arti1" }
+  ]
+}`;
+
+    const preferred = (settings.geminiModel || "gemini-2.5-flash").trim();
+    const candidates = getModelCandidates(preferred).slice(0, 4);
+    let lastErr = null;
+    for (const model of candidates) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const res = await fetchWithTimeout(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            contents: [{
+              role: "user",
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: mimeType, data: base64Data } }
+              ]
+            }],
+            generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+          })
+        }, 30000);
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => "");
+          lastErr = new Error(`HTTP ${res.status} (${model}): ${parseApiErrorMessage(errTxt)}`);
+          if (isKeyOrAuthError(res.status, errTxt)) throw Object.assign(lastErr, { fatal: true });
+          continue;
+        }
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        return extractJSON(rawText);
+      } catch (err) {
+        lastErr = err;
+        if (err.fatal) throw err;
+      }
+    }
+    throw lastErr || new Error("Gagal memproses foto dengan Gemini Vision.");
+  }
+
   return {
     PERSONAS,
     hasApiKey,
@@ -1004,6 +1066,7 @@ Jawablah dengan ringkas, ramah, jelas, dan berikan contoh bahasa Jepang (Kanji +
     testConnection,
     askWebGrounded,
     translateSmart,
+    translateImage,
     chatRoleplay,
     generateFlashcards,
     checkDiaryGrammar,

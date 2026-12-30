@@ -411,6 +411,72 @@ window.KAIGO_TRANSLATOR = (() => {
         renderHistoryList();
       });
     });
+
+    // V2.0: AI Lens Mode (Foto / Upload Gambar Teks Jepang -> Gemini Vision)
+    document.getElementById("tr-lens-input")?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const statusBox = document.getElementById("tr-lens-status");
+      const preview = document.getElementById("tr-lens-preview");
+      const msg = document.getElementById("tr-lens-msg");
+      if (statusBox) statusBox.classList.remove("hidden");
+      if (msg) msg.textContent = "⏳ Membaca teks Jepang dari foto dengan Gemini Vision...";
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = String(reader.result || "");
+        if (preview) {
+          preview.src = dataUrl;
+          preview.classList.remove("hidden");
+        }
+        const commaIdx = dataUrl.indexOf(",");
+        const base64Data = commaIdx !== -1 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+        try {
+          const visionRes = await window.KAIGO_AI.translateImage(base64Data, file.type || "image/jpeg");
+          const entry = {
+            id: `lens_${Date.now()}`,
+            query: `[Foto Lens] ${visionRes.kanji_plain || ""}`.slice(0, 60),
+            kanji_plain: visionRes.kanji_plain || "",
+            kanji_ruby: visionRes.kanji_ruby || visionRes.kanji_plain || "",
+            kana: visionRes.kana || "",
+            romaji: visionRes.romaji || "",
+            translation_id: visionRes.translation_id || "",
+            cultural_note: visionRes.context_note || "Hasil pemindaian foto AI Lens Mode.",
+            breakdown: (visionRes.key_words || []).map((kw) => ({
+              token: kw.kanji || kw.kana || "",
+              reading: kw.kana || kw.romaji || "",
+              role: "Kata Penting",
+              meaning: kw.arti || ""
+            })),
+            examples: (visionRes.key_words || []).slice(0, 3).map((kw) => ({
+              ctx: "Kata Penting dari Foto",
+              jp: `${kw.kanji || kw.kana} (${kw.kana || kw.romaji})`,
+              romaji: kw.romaji || "",
+              id: kw.arti || ""
+            })),
+            politeness: {
+              casual: { jp: visionRes.kanji_plain || "", romaji: visionRes.romaji || "", note: "Teks asli di foto" },
+              polite: { jp: visionRes.kanji_plain || "", romaji: visionRes.romaji || "", note: "Versi sopan" },
+              keigo_kaigo: { jp: visionRes.kanji_plain || "", romaji: visionRes.romaji || "", note: "Konteks Kaigo" }
+            },
+            source: "gemini_vision",
+            favorite: false
+          };
+          lastResult = entry;
+          await window.KAIGO_DB.saveTranslatorEntry(entry);
+          renderResultCard(entry);
+          document.getElementById("tr-result-card")?.classList.remove("hidden");
+          await renderHistoryList();
+          window.KAIGO_DB.recordActivity(15, { badgeId: "bdg_translator" });
+          if (msg) msg.textContent = `✅ Teks berhasil dibaca! (${(visionRes.key_words || []).length} kata penting ditemukan)`;
+        } catch (err) {
+          if (msg) msg.textContent = `⚠️ ${err.message}`;
+        } finally {
+          e.target.value = "";
+        }
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   return { init, runTranslate, renderHistoryList };
