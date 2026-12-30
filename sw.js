@@ -4,7 +4,7 @@
  * js/translator.js, js/data-*.js, js/app.js) serta runtime CDN Tailwind & Google Fonts.
  */
 
-const CACHE_NAME = "kaigonihongo-worldclass-v7.2";
+const CACHE_NAME = "kaigonihongo-worldclass-v8.0";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -25,7 +25,8 @@ const CORE_ASSETS = [
   "./js/data-bunpou.js",
   "./js/data-scenarios.js",
   "./js/data-quiz.js",
-  "./js/app.js"
+  "./js/app.js",
+  "./js/v4-engine.js"
 ];
 
 self.addEventListener("install", (event) => {

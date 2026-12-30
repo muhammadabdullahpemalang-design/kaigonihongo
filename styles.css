@@ -24,6 +24,85 @@ body {
   letter-spacing: 0.02em;
 }
 
+/* ==========================================================================
+   V4.0 Clean Japanese Minimalism Design System
+   Warm Off-White (#F7F7F5) | Deep Slate (#0B0F17) | Matcha Teal (#0D9488)
+   ========================================================================== */
+body {
+  background-color: #F7F7F5;
+  color: #0F172A;
+}
+
+.dark body,
+html.dark body {
+  background-color: #0B0F17;
+  color: #F1F5F9;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth Tab Transition (Fade + Slide) */
+.tab-view {
+  animation: v4TabIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes v4TabIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Tactile Press Feedback */
+button:active,
+.v4-press:active {
+  transform: scale(0.96);
+}
+
+/* Subtle Card Borders matching Linear / Apple / WaniKani */
+.v4-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 1.15rem;
+}
+
+.dark .v4-card {
+  background: #131A26;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Skeleton Shimmer for AI loading */
+.v4-skeleton {
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.14) 25%, rgba(148, 163, 184, 0.28) 50%, rgba(148, 163, 184, 0.14) 75%);
+  background-size: 200% 100%;
+  animation: v4Shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes v4Shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Floating Glass Mobile Bottom Bar Refinement */
+@media (max-width: 1023px) {
+  .v4-bottom-bar {
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+  }
+  .dark .v4-bottom-bar {
+    background: rgba(11, 15, 23, 0.88);
+    border-top-color: rgba(255, 255, 255, 0.08);
+  }
+}
+
 /* Full Safe Area Support (iPhone Dynamic Island / Home Indicator & Android Gesture Bar) */
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);

@@ -44,7 +44,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="styles.css?v=7.2" />
+  <link rel="stylesheet" href="styles.css?v=8.0" />
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-teal-500/30">
 
@@ -222,6 +222,9 @@
              TAB 1: DASHBOARD, AI COACH, HEATMAP & 5-PHASE ROADMAP
              ===================================================== -->
         <section id="view-dashboard" class="tab-view space-y-6">
+          <!-- V4.0: Guided Daily Session (One-Click 4-Stage Flow) -->
+          <div id="v4-guided-session"></div>
+
           <!-- Hero Banner -->
           <div class="bg-gradient-to-br from-teal-700 via-teal-800 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -573,6 +576,9 @@
                     <canvas id="dojo-canvas" width="300" height="300" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
                   </div>
                 </div>
+                <div class="flex justify-center pt-1">
+                  <button id="btn-v4-blind-recall" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold transition">🙈 Mode Ingatan (Blind)</button>
+                </div>
 
                 <div class="grid grid-cols-3 gap-2">
                   <button id="btn-dojo-anim" type="button" class="py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">▶ Animasi</button>
@@ -609,6 +615,9 @@
              TAB 5: PRO SRS FLASHCARD (SM-2 + AI 10-CARD GENERATOR)
              ===================================================== -->
         <section id="view-srs" class="tab-view hidden space-y-5">
+          <!-- V4.0: 7-Day SRS Forecast & Leech Detector -->
+          <div id="v4-srs-forecast"></div>
+
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
@@ -757,6 +766,9 @@
 
           <!-- Sub-panel Grammar -->
           <div id="bsub-grammar" class="space-y-5">
+            <!-- V4.0: Active Grammar Trainer — Interactive Conjugation Drill + Nuance Diff -->
+            <div id="v4-conjugation-lab"></div>
+
             <!-- Interactive Sentence Builder -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-teal-500/40 shadow-sm space-y-3.5">
               <div class="flex items-center justify-between gap-2">
@@ -795,6 +807,9 @@
 
           <!-- Sub-panel Moushiokuri Simulator & Smart Kaigo Dictionary -->
           <div id="bsub-moushiokuri" class="hidden space-y-5">
+            <!-- V4.0: Real-World Kaigo Workflows (Emergency Drill, Moushiokuri Scorer, Interview G to G) -->
+            <div id="v4-kaigo-workflows"></div>
+
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-teal-500/40 shadow-sm space-y-4">
               <div>
                 <h3 class="font-extrabold text-lg">📋 Simulator Operan Shift Pagi / Siang / Malam (*Moushiokuri*)</h3>
@@ -1250,6 +1265,7 @@
   <script src="js/ai-engine.js?v=7.2"></script>
   <script src="js/translator.js?v=7.1"></script>
   <script src="js/medical-numbers.js"></script>
-  <script src="js/app.js?v=7.1"></script>
+  <script src="js/app.js?v=8.0"></script>
+  <script src="js/v4-engine.js?v=8.0"></script>
 </body>
 </html>
