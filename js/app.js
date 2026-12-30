@@ -2416,8 +2416,18 @@ window.KAIGO_APP = (() => {
     switchTab(DB.getState().activeTab || "dashboard");
 
     if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!swReloading && sessionStorage.getItem("kaigo_sw_reloaded") !== "6.9") {
+          swReloading = true;
+          sessionStorage.setItem("kaigo_sw_reloaded", "6.9");
+          window.location.reload();
+        }
+      });
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker.register("./sw.js").then((reg) => {
+          reg.update().catch(() => {});
+        }).catch(() => {});
       });
     }
   }

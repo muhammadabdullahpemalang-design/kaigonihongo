@@ -4,7 +4,7 @@
  * js/translator.js, js/data-*.js, js/app.js) serta runtime CDN Tailwind & Google Fonts.
  */
 
-const CACHE_NAME = "kaigonihongo-worldclass-v6.8";
+const CACHE_NAME = "kaigonihongo-worldclass-v6.9";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -60,6 +60,31 @@ self.addEventListener("fetch", (event) => {
 
   if (!isSameOrigin && !isTrustedCDN) return;
 
+  // Network-First untuk file aplikasi (HTML, JS, CSS) agar update selalu langsung masuk
+  const isAppCode =
+    isSameOrigin &&
+    (event.request.mode === "navigate" ||
+      reqUrl.pathname.endsWith(".html") ||
+      reqUrl.pathname.endsWith(".js") ||
+      reqUrl.pathname.endsWith(".css") ||
+      reqUrl.pathname.endsWith("/"));
+
+  if (isAppCode) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request, { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // Cache-First untuk aset statis CDN & ikon
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       const fetchPromise = fetch(event.request)
